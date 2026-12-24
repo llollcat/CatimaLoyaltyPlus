@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+      xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_web_select_keep"
+        android:title="@string/web_select_elements"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_web_select_block"
+        android:title="@string/web_block_elements"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_web_display"
+        android:title="@string/web_menu_display"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_web_configure"
+        android:title="@string/web_configure"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_web_refresh"
+        android:title="@string/web_menu_refresh"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_web_reset_filters"
+        android:title="@string/web_reset_filters"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_web_done"
+        android:title="@string/web_done"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_web_cancel"
+        android:title="@string/cancel"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_web_edit"
+        android:title="@string/web_menu_edit"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_web_stop_on_element"
+        android:title="@string/web_stop_loading_on_element"
+        app:showAsAction="never" />
+</menu>
