@@ -19,6 +19,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import protect.card_locker.CardKind
 import protect.card_locker.DBHelper
 import protect.card_locker.NotificationInfo
 import protect.card_locker.R
@@ -307,7 +308,7 @@ class BluetoothServerService : Service() {
             val orderDirection = Utils.getLoyaltyCardOrderDirection(this@BluetoothServerService)
             val cursor = DBHelper.getLoyaltyCardCursor(
                 db, "", null, order, orderDirection,
-                DBHelper.LoyaltyCardArchiveFilter.Unarchived
+                DBHelper.LoyaltyCardArchiveFilter.Unarchived, CardKind.CODE
             )
             val totalCards = cursor.count
             val totalPages = if (totalCards == 0) 1 else (totalCards + WearBluetoothProtocol.PAGE_SIZE - 1) / WearBluetoothProtocol.PAGE_SIZE

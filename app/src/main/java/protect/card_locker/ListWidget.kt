@@ -91,7 +91,8 @@ class ListWidget : AppWidgetProvider() {
                 null,
                 order,
                 orderDirection,
-                LoyaltyCardArchiveFilter.Unarchived
+                LoyaltyCardArchiveFilter.Unarchived,
+                CardKind.CODE
             )
 
             // Loop over cards to get count for scaling the bitmaps
@@ -113,7 +114,7 @@ class ListWidget : AppWidgetProvider() {
             loyaltyCardCursor.close()
 
             // Calculate max bitmap size per card
-            val bitmapSizePerCard = calculateWidgetMemoryCapBytes(context) / loyaltyCards.size;
+            val bitmapSizePerCard = if (loyaltyCards.isEmpty()) 0L else calculateWidgetMemoryCapBytes(context) / loyaltyCards.size;
 
             // Bind every card to cell in the grid
             val remoteCollectionItemsBuilder = RemoteViewsCompat.RemoteCollectionItems.Builder()

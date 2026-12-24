@@ -43,6 +43,13 @@
             android:summary="@string/pref_enable_acra_summary"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false"/>
+
+        <Preference
+            android:key="@string/settings_key_floating_icon"
+            android:title="@string/settings_floating_icon"
+            android:summary="@string/settings_floating_icon_summary"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
     </PreferenceCategory>
 
     <PreferenceCategory

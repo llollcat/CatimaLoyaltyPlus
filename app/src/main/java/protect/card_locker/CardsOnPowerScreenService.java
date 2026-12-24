@@ -41,7 +41,7 @@ public class CardsOnPowerScreenService extends ControlsProviderService {
     @NonNull
     @Override
     public Flow.Publisher<Control> createPublisherForAllAvailable() {
-        Cursor loyaltyCardCursor = DBHelper.getLoyaltyCardCursor(mDatabase, DBHelper.LoyaltyCardArchiveFilter.Unarchived);
+        Cursor loyaltyCardCursor = DBHelper.getLoyaltyCardCursor(mDatabase, DBHelper.LoyaltyCardArchiveFilter.Unarchived, CardKind.CODE);
         return subscriber -> {
             while (loyaltyCardCursor.moveToNext()) {
                 LoyaltyCard card = LoyaltyCard.fromCursor(this, loyaltyCardCursor);
@@ -72,7 +72,7 @@ public class CardsOnPowerScreenService extends ControlsProviderService {
                 Control control;
                 Integer cardId = this.controlIdToCardId(controlId);
                 LoyaltyCard card = DBHelper.getLoyaltyCard(this, mDatabase, cardId);
-                if (card != null) {
+                if (card != null && card.kind == CardKind.CODE) {
                     Intent openIntent = new Intent(this, LoyaltyCardViewActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             .putExtra(LoyaltyCardViewActivity.BUNDLE_ID, card.id);

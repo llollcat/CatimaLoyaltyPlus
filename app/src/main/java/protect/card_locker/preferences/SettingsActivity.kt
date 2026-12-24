@@ -29,6 +29,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import protect.card_locker.BuildConfig
 import protect.card_locker.CatimaAppCompatActivity
+import protect.card_locker.FloatingIconSettingsActivity
 import protect.card_locker.MainActivity
 import protect.card_locker.R
 import protect.card_locker.Utils
@@ -152,6 +153,7 @@ class SettingsActivity : CatimaAppCompatActivity() {
             setupOledDarkPreference()
             setupLocalePreference()
             setupCrashReporterPreference()
+            setupFloatingIconPreference()
             setupWearSyncPreference()
             setupWearSyncDevicePreferences()
         }
@@ -237,6 +239,15 @@ class SettingsActivity : CatimaAppCompatActivity() {
             // Hide crash reporter settings on builds it's not enabled on
             val crashReporterPreference = findPreference<Preference>("acra.enable")
             crashReporterPreference!!.isVisible = BuildConfig.useAcraCrashReporter
+        }
+
+        private fun setupFloatingIconPreference() {
+            val floatingIconPreference =
+                findPreference<Preference>(getString(R.string.settings_key_floating_icon))
+            floatingIconPreference?.setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), FloatingIconSettingsActivity::class.java))
+                true
+            }
         }
 
         private fun setupWearSyncPreference() {

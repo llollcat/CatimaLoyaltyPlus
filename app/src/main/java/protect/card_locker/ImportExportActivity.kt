@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.util.Log
 import android.view.MenuItem
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
@@ -61,6 +62,9 @@ class ImportExportActivity : CatimaAppCompatActivity() {
         setTitle(R.string.importExport)
         setContentView(binding.root)
         Utils.applyWindowInsets(binding.root)
+        val dbHelper = DBHelper(this)
+        binding.csvBackupWarning.visibility = if (DBHelper.hasNonCodeCards(dbHelper.readableDatabase)) View.VISIBLE else View.GONE
+        dbHelper.close()
         val toolbar: Toolbar = binding.toolbar
         setSupportActionBar(toolbar)
         enableToolbarBackButton()

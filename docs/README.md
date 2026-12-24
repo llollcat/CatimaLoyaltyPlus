@@ -1,5 +1,7 @@
 # Catima
 
+See [Catima Loyalty Plus](CATIMA_LOYALTY_PLUS.md) for WEB/API/APP cards, encrypted WebView login export/import, floating icon and their limitations.
+
 Copylefted libre software (GPLv3+) card management app for Android 6.0 and up.
 
 [![GitHub Version](https://img.shields.io/github/v/release/CatimaLoyalty/Android.svg?logo=github&label=GitHub&filter=!*-wearos)](https://github.com/CatimaLoyalty/Android/releases/tag/v2.46.1)

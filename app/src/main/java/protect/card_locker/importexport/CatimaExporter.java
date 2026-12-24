@@ -21,6 +21,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 
+import protect.card_locker.CardKind;
 import protect.card_locker.DBHelper;
 import protect.card_locker.Group;
 import protect.card_locker.ImageLocationType;
@@ -61,7 +62,7 @@ public class CatimaExporter implements Exporter {
         zipOutputStream.closeEntry();
 
         // Loop over all cards again
-        Cursor cardCursor = DBHelper.getLoyaltyCardCursor(database);
+        Cursor cardCursor = DBHelper.getLoyaltyCardCursor(database, CardKind.CODE);
         while (cardCursor.moveToNext()) {
             // For each card
             LoyaltyCard card = LoyaltyCard.fromCursor(context, cardCursor);
@@ -140,7 +141,7 @@ public class CatimaExporter implements Exporter {
                 DBHelper.LoyaltyCardDbIds.LAST_USED,
                 DBHelper.LoyaltyCardDbIds.ARCHIVE_STATUS);
 
-        Cursor cardCursor = DBHelper.getLoyaltyCardCursor(database);
+        Cursor cardCursor = DBHelper.getLoyaltyCardCursor(database, CardKind.CODE);
 
         while (cardCursor.moveToNext()) {
             LoyaltyCard card = LoyaltyCard.fromCursor(context, cardCursor);
@@ -175,7 +176,7 @@ public class CatimaExporter implements Exporter {
         printer.printRecord(DBHelper.LoyaltyCardDbIdsGroups.cardID,
                 DBHelper.LoyaltyCardDbIdsGroups.groupID);
 
-        Cursor cardCursor2 = DBHelper.getLoyaltyCardCursor(database);
+        Cursor cardCursor2 = DBHelper.getLoyaltyCardCursor(database, CardKind.CODE);
 
         while (cardCursor2.moveToNext()) {
             LoyaltyCard card = LoyaltyCard.fromCursor(context, cardCursor2);

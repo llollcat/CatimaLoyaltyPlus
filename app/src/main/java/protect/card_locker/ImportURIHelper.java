@@ -3,6 +3,7 @@ package protect.card_locker;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
@@ -14,6 +15,7 @@ import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Currency;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -218,6 +220,20 @@ public class ImportURIHelper {
     }
 
     public void startShareIntent(List<LoyaltyCard> loyaltyCards) throws UnsupportedEncodingException {
+        List<LoyaltyCard> barcodeCards = new ArrayList<>();
+        for (LoyaltyCard loyaltyCard : loyaltyCards) {
+            if (loyaltyCard.kind == CardKind.CODE) {
+                barcodeCards.add(loyaltyCard);
+            }
+        }
+        if (barcodeCards.isEmpty()) {
+            Toast.makeText(context, R.string.share_only_barcode_cards, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (barcodeCards.size() != loyaltyCards.size()) {
+            Toast.makeText(context, R.string.share_only_barcode_cards, Toast.LENGTH_LONG).show();
+        }
+        loyaltyCards = barcodeCards;
         int loyaltyCardCount = loyaltyCards.size();
 
         StringBuilder text = new StringBuilder();

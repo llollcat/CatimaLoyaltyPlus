@@ -40,6 +40,7 @@ public class LoyaltyCard {
     public int zoomLevel;
     public int zoomLevelWidth;
     public int archiveStatus;
+    public CardKind kind = CardKind.CODE;
 
 
     @Nullable
@@ -572,8 +573,11 @@ public class LoyaltyCard {
         int zoomLevelWidth = cursor.getInt(cursor.getColumnIndexOrThrow(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH));
         // archiveStatus
         int archiveStatus = cursor.getInt(cursor.getColumnIndexOrThrow(DBHelper.LoyaltyCardDbIds.ARCHIVE_STATUS));
+        // kind
+        int kindColumn = cursor.getColumnIndex(DBHelper.LoyaltyCardDbIds.KIND);
+        CardKind kind = kindColumn >= 0 && !cursor.isNull(kindColumn) ? CardKind.fromDb(cursor.getInt(kindColumn)) : CardKind.CODE;
 
-        return new LoyaltyCard(
+        LoyaltyCard loyaltyCard = new LoyaltyCard(
                 id,
                 store,
                 note,
@@ -598,6 +602,8 @@ public class LoyaltyCard {
                 null,
                 Utils.getCardImageFileName(id, ImageLocationType.back)
         );
+        loyaltyCard.kind = kind;
+        return loyaltyCard;
     }
 
     public static boolean isDuplicate(Context context, final LoyaltyCard a, final LoyaltyCard b) {

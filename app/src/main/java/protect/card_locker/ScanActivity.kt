@@ -143,13 +143,19 @@ class ScanActivity : CatimaAppCompatActivity() {
                 getString(R.string.addManually),
                 getString(R.string.addFromImage),
                 getString(R.string.addFromPdfFile),
-                getString(R.string.addFromPkpass)
+                getString(R.string.addFromPkpass),
+                getString(R.string.add_app_card),
+                getString(R.string.add_api_card),
+                getString(R.string.add_web_card)
             )
             val icons = arrayOf(
                 R.drawable.baseline_block_24,
                 R.drawable.ic_edit,
                 R.drawable.baseline_image_24,
                 R.drawable.baseline_picture_as_pdf_24,
+                R.drawable.local_activity_24px,
+                R.drawable.local_activity_24px,
+                R.drawable.local_activity_24px,
                 R.drawable.local_activity_24px
             )
             val columns = arrayOf("text", "icon")
@@ -178,6 +184,9 @@ class ScanActivity : CatimaAppCompatActivity() {
                         2 -> addFromImage()
                         3 -> addFromPdf()
                         4 -> addFromPkPass()
+                        5 -> addAppCard()
+                        6 -> addApiCard()
+                        7 -> addWebCard()
                         else -> throw IllegalArgumentException(
                             "Unknown 'Add a card in a different way' dialog option: $i"
                         )
@@ -430,6 +439,21 @@ class ScanActivity : CatimaAppCompatActivity() {
         // Set focus on input field
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         input.requestFocus()
+    }
+
+    private fun addAppCard() {
+        startActivity(Intent(this, AppCardEditActivity::class.java))
+        finish()
+    }
+
+    private fun addApiCard() {
+        startActivity(Intent(this, ApiCardEditActivity::class.java))
+        finish()
+    }
+
+    private fun addWebCard() {
+        startActivity(Intent(this, WebCardEditActivity::class.java))
+        finish()
     }
 
     fun addManually() {

@@ -96,31 +96,26 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 }
                 R.id.action_edit -> {
                     require(mAdapter.selectedItemCount == 1) { "Cannot edit more than 1 card at a time" }
-
-                    startActivity(
-                        Intent(applicationContext, LoyaltyCardEditActivity::class.java).apply {
-                            putExtras(Bundle().apply {
-                                putInt(
-                                    LoyaltyCardEditActivity.BUNDLE_ID,
-                                    mAdapter.getSelectedItems()[0].id
-                                )
-                                putBoolean(LoyaltyCardEditActivity.BUNDLE_UPDATE, true)
-                            })
-                        }
-                    )
-
+                    CardRouter.edit(this@MainActivity, mAdapter.getSelectedItems()[0])
                     inputMode.finish()
                     return true
                 }
                 R.id.action_duplicate -> {
                     require(mAdapter.selectedItemCount == 1) { "Cannot duplicate more than 1 card at a time" }
 
+                    val selectedCard = mAdapter.getSelectedItems()[0]
+                    if (selectedCard.kind != CardKind.CODE) {
+                        Toast.makeText(this@MainActivity, R.string.card_type_not_supported_yet, Toast.LENGTH_SHORT).show()
+                        inputMode.finish()
+                        return true
+                    }
+
                     startActivity(
                         Intent(applicationContext, LoyaltyCardEditActivity::class.java).apply {
                             putExtras(Bundle().apply {
                                 putInt(
                                     LoyaltyCardEditActivity.BUNDLE_ID,
-                                    mAdapter.getSelectedItems()[0].id
+                                    selectedCard.id
                                 )
                                 putBoolean(LoyaltyCardEditActivity.BUNDLE_DUPLICATE_ID, true)
                             })
@@ -934,21 +929,12 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 return
             }
 
-            startActivity(
-                Intent(this, LoyaltyCardViewActivity::class.java).apply {
-                    action = ""
-                    putExtras(Bundle().apply {
-                        putInt(LoyaltyCardViewActivity.BUNDLE_ID, loyaltyCard.id)
+            val cardList = ArrayList<Int?>()
+            for (i in 0..<mAdapter.itemCount) {
+                cardList.add(mAdapter.getCard(i).id)
+            }
 
-                        val cardList = ArrayList<Int?>()
-                        for (i in 0..<mAdapter.itemCount) {
-                            cardList.add(mAdapter.getCard(i).id)
-                        }
-
-                        putIntegerArrayList(LoyaltyCardViewActivity.BUNDLE_CARDLIST, cardList)
-                    })
-                }
-            )
+            CardRouter.open(this, loyaltyCard, cardList)
         }
     }
 

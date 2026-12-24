@@ -30,7 +30,11 @@ import protect.card_locker.contentprovider.CardsContentProvider;
 public class DBHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "Catima.db";
     public static final int ORIGINAL_DATABASE_VERSION = 1;
-    public static final int DATABASE_VERSION = 20;
+    public static final int DATABASE_VERSION = 21;
+    public static final String WEB_CARD_CONFIG_TABLE = "web_card_config";
+    public static final String API_CARD_CONFIG_TABLE = "api_card_config";
+    public static final String APP_CARD_CONFIG_TABLE = "app_card_config";
+    public static final String CONFIG_CARD_ID = "card_id";
 
     // NB: changing these values requires a migration
     public static final int DEFAULT_ZOOM_LEVEL = 100;
@@ -62,6 +66,7 @@ public class DBHelper extends SQLiteOpenHelper {
         public static final String ZOOM_LEVEL = "zoomlevel";
         public static final String ZOOM_LEVEL_WIDTH = "zoomlevelwidth";
         public static final String ARCHIVE_STATUS = "archive";
+        public static final String KIND = "kind";
     }
 
     public static class LoyaltyCardDbIdsGroups {
@@ -126,7 +131,8 @@ public class DBHelper extends SQLiteOpenHelper {
                 LoyaltyCardDbIds.LAST_USED + " INTEGER DEFAULT '0', " +
                 LoyaltyCardDbIds.ZOOM_LEVEL + " INTEGER DEFAULT '" + DEFAULT_ZOOM_LEVEL + "', " +
                 LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH + " INTEGER DEFAULT '" + DEFAULT_ZOOM_LEVEL_WIDTH + "', " +
-                LoyaltyCardDbIds.ARCHIVE_STATUS + " INTEGER DEFAULT '0' )");
+                LoyaltyCardDbIds.ARCHIVE_STATUS + " INTEGER DEFAULT '0', " +
+                LoyaltyCardDbIds.KIND + " INTEGER NOT NULL DEFAULT 0 )");
 
         // create associative table for cards in groups
         db.execSQL("CREATE TABLE " + LoyaltyCardDbIdsGroups.TABLE + "(" +
@@ -138,6 +144,26 @@ public class DBHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE VIRTUAL TABLE " + LoyaltyCardDbFTS.TABLE + " USING fts4(" +
                 LoyaltyCardDbFTS.STORE + ", " + LoyaltyCardDbFTS.NOTE + ", " +
                 "tokenize=unicode61);");
+
+        createTypedCardTables(db);
+    }
+
+    private static void createTypedCardTables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + WEB_CARD_CONFIG_TABLE + " (" +
+                CONFIG_CARD_ID + " INTEGER PRIMARY KEY, " +
+                "start_url TEXT NOT NULL, " +
+                "entry_url TEXT, " +
+                "keep_selectors TEXT NOT NULL DEFAULT '[]', " +
+                "block_selectors TEXT NOT NULL DEFAULT '[]')");
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + API_CARD_CONFIG_TABLE + " (" +
+                CONFIG_CARD_ID + " INTEGER PRIMARY KEY, " +
+                "request_blob TEXT NOT NULL, " +
+                "extract_mode TEXT NOT NULL, " +
+                "extract_expr TEXT NOT NULL, " +
+                "barcode_type TEXT NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + APP_CARD_CONFIG_TABLE + " (" +
+                CONFIG_CARD_ID + " INTEGER PRIMARY KEY, " +
+                "intent_uri TEXT NOT NULL)");
     }
 
     @Override
@@ -499,6 +525,12 @@ public class DBHelper extends SQLiteOpenHelper {
             db.endTransaction();
         }
 
+        if (oldVersion < 21 && newVersion >= 21) {
+            db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE
+                    + " ADD COLUMN " + LoyaltyCardDbIds.KIND + " INTEGER NOT NULL DEFAULT 0");
+            createTypedCardTables(db);
+        }
+
     }
 
     public static Set<String> imageFiles(Context context, final SQLiteDatabase database) {
@@ -552,7 +584,7 @@ public class DBHelper extends SQLiteOpenHelper {
         db.insert(LoyaltyCardDbFTS.TABLE, null, generateFTSContentValues(id, store, note));
     }
 
-    private static void updateFTS(final SQLiteDatabase db, final int id, final String store, final String note) {
+    static void updateFTS(final SQLiteDatabase db, final int id, final String store, final String note) {
         db.update(LoyaltyCardDbFTS.TABLE, generateFTSContentValues(id, store, note),
                 whereAttrs(LoyaltyCardDbFTS.ID), withArgs(id));
     }
@@ -807,6 +839,11 @@ public class DBHelper extends SQLiteOpenHelper {
                 whereAttrs(LoyaltyCardDbFTS.ID),
                 withArgs(id));
 
+        // Delete typed card configs
+        database.delete(WEB_CARD_CONFIG_TABLE, whereAttrs(CONFIG_CARD_ID), withArgs(id));
+        database.delete(API_CARD_CONFIG_TABLE, whereAttrs(CONFIG_CARD_ID), withArgs(id));
+        database.delete(APP_CARD_CONFIG_TABLE, whereAttrs(CONFIG_CARD_ID), withArgs(id));
+
         // Also wipe card images associated with this card
         for (ImageLocationType imageLocationType : ImageLocationType.values()) {
             try {
@@ -855,6 +892,14 @@ public class DBHelper extends SQLiteOpenHelper {
         return getLoyaltyCardCursor(database, "", archiveFilter);
     }
 
+    public static Cursor getLoyaltyCardCursor(SQLiteDatabase database, CardKind kind) {
+        return getLoyaltyCardCursor(database, "", null, LoyaltyCardOrder.Alpha, LoyaltyCardOrderDirection.Ascending, LoyaltyCardArchiveFilter.All, kind);
+    }
+
+    public static Cursor getLoyaltyCardCursor(SQLiteDatabase database, LoyaltyCardArchiveFilter archiveFilter, CardKind kind) {
+        return getLoyaltyCardCursor(database, "", null, LoyaltyCardOrder.Alpha, LoyaltyCardOrderDirection.Ascending, archiveFilter, kind);
+    }
+
     /**
      * Returns a cursor to all loyalty cards with the filter text in either the store or note.
      *
@@ -885,6 +930,10 @@ public class DBHelper extends SQLiteOpenHelper {
      * @return Cursor
      */
     public static Cursor getLoyaltyCardCursor(SQLiteDatabase database, String filter, Group group, LoyaltyCardOrder order, LoyaltyCardOrderDirection direction, LoyaltyCardArchiveFilter archiveFilter) {
+        return getLoyaltyCardCursor(database, filter, group, order, direction, archiveFilter, null);
+    }
+
+    public static Cursor getLoyaltyCardCursor(SQLiteDatabase database, String filter, Group group, LoyaltyCardOrder order, LoyaltyCardOrderDirection direction, LoyaltyCardArchiveFilter archiveFilter, @Nullable CardKind kind) {
         StringBuilder groupFilter = new StringBuilder();
         String limitString = "";
 
@@ -912,6 +961,16 @@ public class DBHelper extends SQLiteOpenHelper {
             archiveFilterString = " AND " + LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.ARCHIVE_STATUS + " = " + (archiveFilter.equals(LoyaltyCardArchiveFilter.Unarchived) ? 0 : 1);
         }
 
+        String kindFilterString = "";
+        if (kind != null) {
+            if (kind == CardKind.CODE) {
+                kindFilterString = " AND (" + LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.KIND + " = 0 OR " +
+                        LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.KIND + " NOT IN (1, 2, 3))";
+            } else {
+                kindFilterString = " AND " + LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.KIND + " = " + kind.dbValue();
+            }
+        }
+
         String orderField = getFieldForOrder(order);
 
         return database.rawQuery("SELECT " + LoyaltyCardDbIds.TABLE + ".* FROM " + LoyaltyCardDbIds.TABLE +
@@ -920,6 +979,7 @@ public class DBHelper extends SQLiteOpenHelper {
                 (filter.trim().isEmpty() ? " " : " AND " + LoyaltyCardDbFTS.TABLE + " MATCH ? ") +
                 groupFilter.toString() +
                 archiveFilterString +
+                kindFilterString +
                 " ORDER BY " + LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.ARCHIVE_STATUS + " ASC, " +
                 LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.STAR_STATUS + " DESC, " +
                 " (CASE WHEN " + LoyaltyCardDbIds.TABLE + "." + orderField + " IS NULL THEN 1 ELSE 0 END), " +
@@ -935,6 +995,14 @@ public class DBHelper extends SQLiteOpenHelper {
      */
     public static int getLoyaltyCardCount(SQLiteDatabase database) {
         return (int) DatabaseUtils.queryNumEntries(database, LoyaltyCardDbIds.TABLE);
+    }
+
+    public static boolean hasNonCodeCards(SQLiteDatabase database) {
+        Cursor cursor = database.rawQuery("SELECT 1 FROM " + LoyaltyCardDbIds.TABLE +
+                " WHERE " + LoyaltyCardDbIds.KIND + " IN (1, 2, 3) LIMIT 1", null);
+        boolean result = cursor.moveToFirst();
+        cursor.close();
+        return result;
     }
 
     /**

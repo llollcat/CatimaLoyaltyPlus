@@ -57,7 +57,8 @@ public class ShortcutHelper {
                 null,
                 DBHelper.LoyaltyCardOrder.LastUsed,
                 DBHelper.LoyaltyCardOrderDirection.Ascending,
-                DBHelper.LoyaltyCardArchiveFilter.Unarchived
+                DBHelper.LoyaltyCardArchiveFilter.Unarchived,
+                CardKind.CODE
         )) {
             int rank = 0;
 

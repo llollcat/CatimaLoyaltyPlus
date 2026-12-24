@@ -43,12 +43,13 @@ class CardShortcutConfigure : CatimaAppCompatActivity(), CardAdapterListener, Me
         }
         
         // If there are no cards, bail
-        if (DBHelper.getLoyaltyCardCount(mDatabase) == 0) {
+        val cardCursor = DBHelper.getLoyaltyCardCursor(mDatabase, DBHelper.LoyaltyCardArchiveFilter.All, CardKind.CODE)
+        if (cardCursor.count == 0) {
+            cardCursor.close()
             Toast.makeText(this, R.string.noCardsMessage, Toast.LENGTH_LONG).show()
             finish()
+            return
         }
-        
-        val cardCursor = DBHelper.getLoyaltyCardCursor(mDatabase, DBHelper.LoyaltyCardArchiveFilter.All)
         mAdapter = LoyaltyCardCursorAdapter(this, cardCursor, this, null)
         binding.list.setAdapter(mAdapter)
     }
@@ -61,7 +62,7 @@ class CardShortcutConfigure : CatimaAppCompatActivity(), CardAdapterListener, Me
     }
     
     private fun onClickAction(position: Int) {
-        val selected = DBHelper.getLoyaltyCardCursor(mDatabase, DBHelper.LoyaltyCardArchiveFilter.All)
+        val selected = DBHelper.getLoyaltyCardCursor(mDatabase, DBHelper.LoyaltyCardArchiveFilter.All, CardKind.CODE)
         selected.moveToPosition(position)
         val loyaltyCard = LoyaltyCard.fromCursor(this, selected)
         

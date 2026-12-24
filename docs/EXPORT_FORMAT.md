@@ -5,6 +5,8 @@ Since version 2.0, a Catima export is a Zip file containing:
 1. A single catima.csv file
 2. All image files as .png
 
+WEB, API and APP cards are not included in this legacy CSV/ZIP export. See [Catima Loyalty Plus](CATIMA_LOYALTY_PLUS.md) for the encrypted WebView login export/import format and backup limitations.
+
 Continue reading for more details about both.
 
 Before 2.0, the backup format was just the .csv file, not inside a .zip file. It can still be imported in 2.0+. To import a 2.0+ backup into older Catima versions, one should extract the .csv file and import that instead.

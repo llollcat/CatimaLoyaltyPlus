@@ -38,6 +38,15 @@
                 android:layout_gravity="center"
                 android:text="@string/importExportHelp"/>
 
+            <TextView
+                android:id="@+id/csvBackupWarning"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="@dimen/text_size_medium"
+                android:visibility="gone"
+                android:text="@string/csvBackupWarning"/>
+
             <View
                 android:id="@+id/dividerExport"
                 android:layout_width="fill_parent"
