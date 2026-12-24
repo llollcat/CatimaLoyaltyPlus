@@ -30,7 +30,7 @@ import protect.card_locker.contentprovider.CardsContentProvider;
 public class DBHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "Catima.db";
     public static final int ORIGINAL_DATABASE_VERSION = 1;
-    public static final int DATABASE_VERSION = 21;
+    public static final int DATABASE_VERSION = 22;
     public static final String WEB_CARD_CONFIG_TABLE = "web_card_config";
     public static final String API_CARD_CONFIG_TABLE = "api_card_config";
     public static final String APP_CARD_CONFIG_TABLE = "app_card_config";
@@ -154,7 +154,8 @@ public class DBHelper extends SQLiteOpenHelper {
                 "start_url TEXT NOT NULL, " +
                 "entry_url TEXT, " +
                 "keep_selectors TEXT NOT NULL DEFAULT '[]', " +
-                "block_selectors TEXT NOT NULL DEFAULT '[]')");
+                "block_selectors TEXT NOT NULL DEFAULT '[]', " +
+                "stop_selectors TEXT NOT NULL DEFAULT '[]')");
         db.execSQL("CREATE TABLE IF NOT EXISTS " + API_CARD_CONFIG_TABLE + " (" +
                 CONFIG_CARD_ID + " INTEGER PRIMARY KEY, " +
                 "request_blob TEXT NOT NULL, " +
@@ -529,6 +530,11 @@ public class DBHelper extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE
                     + " ADD COLUMN " + LoyaltyCardDbIds.KIND + " INTEGER NOT NULL DEFAULT 0");
             createTypedCardTables(db);
+        }
+
+        if (oldVersion == 21 && newVersion >= 22) {
+            db.execSQL("ALTER TABLE " + WEB_CARD_CONFIG_TABLE
+                    + " ADD COLUMN stop_selectors TEXT NOT NULL DEFAULT '[]'");
         }
 
     }

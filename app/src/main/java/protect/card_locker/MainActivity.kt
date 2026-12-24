@@ -3,6 +3,7 @@ package protect.card_locker
 import android.app.SearchManager
 import android.content.DialogInterface
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.database.CursorIndexOutOfBoundsException
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri

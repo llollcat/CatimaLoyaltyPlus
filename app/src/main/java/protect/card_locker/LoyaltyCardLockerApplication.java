@@ -1,10 +1,13 @@
 package protect.card_locker;
 
+import android.app.Activity;
 import android.app.Application;
 import android.bluetooth.BluetoothAdapter;
-import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Bundle;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 
@@ -63,5 +66,41 @@ public class LoyaltyCardLockerApplication extends Application {
                 new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
                 ContextCompat.RECEIVER_NOT_EXPORTED
         );
+
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            private int startedActivities;
+
+            @Override
+            public void onActivityStarted(@NonNull Activity activity) {
+                startedActivities++;
+                FloatingBubbleService.setAppInForeground(true);
+            }
+
+            @Override
+            public void onActivityStopped(@NonNull Activity activity) {
+                startedActivities = Math.max(0, startedActivities - 1);
+                FloatingBubbleService.setAppInForeground(startedActivities > 0);
+            }
+
+            @Override
+            public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
+            }
+
+            @Override
+            public void onActivityResumed(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {
+            }
+
+            @Override
+            public void onActivityDestroyed(@NonNull Activity activity) {
+            }
+        });
     }
 }
