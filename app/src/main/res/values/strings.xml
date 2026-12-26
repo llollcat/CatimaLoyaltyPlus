@@ -502,7 +502,7 @@
     <string name="floating_icon_usage_granted">Usage access: granted</string>
     <string name="floating_icon_usage_missing">Usage access: not granted</string>
     <string name="floating_icon_removed">Floating icon removed</string>
-    <string name="floating_icon_settings_limitations">Some apps and system screens block overlays from other apps. Usage access is needed to detect which selected app is in the foreground. The icon is hidden while Catima is in the foreground and appears only over selected apps. Drag it to the bottom center to remove it. Tapping it opens Catima normally. A persistent notification lets you stop the icon. No accessibility service is used.</string>
+    <string name="floating_icon_settings_limitations">Some apps and system screens block overlays from other apps. Usage access is needed to detect which selected app is in the foreground. The icon is hidden while Catima is in the foreground and appears only over selected apps. Tapping it opens Catima normally. A persistent notification lets you stop the icon. No accessibility service is used.</string>
     <string name="floating_icon_notification_channel">Floating icon</string>
     <string name="floating_icon_notification_title">Catima floating icon</string>
     <string name="floating_icon_notification_text">Tap to open Catima</string>

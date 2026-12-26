@@ -33,13 +33,6 @@ public class FloatingBubblePolicyTest {
     }
 
     @Test
-    public void dismissZoneIsBottomCenter() {
-        assertTrue(FloatingBubblePolicy.isInDismissZone(500f, 1800f, 1000, 2000));
-        assertFalse(FloatingBubblePolicy.isInDismissZone(100f, 1800f, 1000, 2000));
-        assertFalse(FloatingBubblePolicy.isInDismissZone(500f, 500f, 1000, 2000));
-    }
-
-    @Test
     public void faviconUrlUsesOrigin() {
         assertEquals("https://example.com/favicon.ico",
                 FaviconFetcher.iconUrl("https://example.com/path?x=1"));

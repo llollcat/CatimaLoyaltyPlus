@@ -26,7 +26,6 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -312,29 +311,15 @@ public class FloatingBubbleService extends Service {
                                     // View was likely detached already.
                                 }
                             }
-                            boolean overDismissZone = FloatingBubblePolicy.isInDismissZone(
-                                    params.x + bubbleSizePx / 2f,
-                                    params.y + bubbleSizePx / 2f,
-                                    displayMetrics.widthPixels,
-                                    displayMetrics.heightPixels);
-                            view.setAlpha(overDismissZone ? 0.4f : 1f);
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
                         if (dragging) {
-                            if (FloatingBubblePolicy.isInDismissZone(
-                                    params.x + bubbleSizePx / 2f,
-                                    params.y + bubbleSizePx / 2f,
-                                    displayMetrics.widthPixels,
-                                    displayMetrics.heightPixels)) {
-                                dismissBubble();
-                            } else {
-                                prefs.edit()
-                                        .putInt(KEY_X, params.x)
-                                        .putInt(KEY_Y, params.y)
-                                        .apply();
-                                view.setAlpha(1f);
-                            }
+                            prefs.edit()
+                                    .putInt(KEY_X, params.x)
+                                    .putInt(KEY_Y, params.y)
+                                    .apply();
+                            view.setAlpha(1f);
                         } else {
                             openCatima();
                             hideBubble();
@@ -373,15 +358,6 @@ public class FloatingBubbleService extends Service {
         }
         bubbleView = null;
         bubbleParams = null;
-    }
-
-    private void dismissBubble() {
-        prefs.edit().putBoolean(KEY_ENABLED, false).apply();
-        hideBubble();
-        stopForegroundCompat();
-        Toast.makeText(getApplicationContext(), R.string.floating_icon_removed,
-                Toast.LENGTH_SHORT).show();
-        stopSelf();
     }
 
     private void openCatima() {

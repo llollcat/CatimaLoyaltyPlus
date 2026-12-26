@@ -8,11 +8,11 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.LinearLayoutManager;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -89,7 +89,6 @@ public class FloatingIconSettingsActivity extends CatimaAppCompatActivity {
                 prefs.edit().putStringSet(FloatingBubbleService.KEY_PACKAGES, packages).apply();
             }
         });
-        binding.appList.setAdapter(appAdapter);
         binding.appSearchEdit.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -102,6 +101,7 @@ public class FloatingIconSettingsActivity extends CatimaAppCompatActivity {
             @Override
             public void afterTextChanged(Editable s) {
                 appAdapter.filter(s != null ? s.toString() : "");
+                renderAppList();
             }
         });
 
@@ -113,8 +113,17 @@ public class FloatingIconSettingsActivity extends CatimaAppCompatActivity {
                 }
                 appAdapter.setEntries(entries);
                 appAdapter.filter(binding.appSearchEdit.getText().toString());
+                renderAppList();
             });
         }).start();
+    }
+
+    private void renderAppList() {
+        binding.appList.removeAllViews();
+        for (int i = 0; i < appAdapter.getCount(); i++) {
+            View row = appAdapter.getView(i, null, binding.appList);
+            binding.appList.addView(row);
+        }
     }
 
     @Override

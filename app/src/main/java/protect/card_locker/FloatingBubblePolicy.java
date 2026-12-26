@@ -42,14 +42,4 @@ public final class FloatingBubblePolicy {
             return false;
         }
     }
-
-    public static boolean isInDismissZone(float centerX, float centerY,
-                                          int screenWidth, int screenHeight) {
-        if (screenWidth <= 0 || screenHeight <= 0) {
-            return false;
-        }
-        boolean atBottom = centerY >= screenHeight * 0.82f;
-        boolean centered = Math.abs(centerX - screenWidth / 2f) <= screenWidth / 6f;
-        return atBottom && centered;
-    }
 }
