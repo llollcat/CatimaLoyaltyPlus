@@ -396,12 +396,14 @@
     <string name="web_max_selectors">Достигнут максимум селекторов</string>
     <string name="web_display_missing">Сохранённые элементы отсутствуют на этой странице. Страница могла измениться или сессия истекла.</string>
     <string name="web_configure">Настроить</string>
-    <string name="web_menu_display">Отфильтрованный вид</string>
     <string name="web_menu_refresh">Обновить страницу</string>
     <string name="web_menu_edit">Редактировать карту</string>
     <string name="web_filters_reset">Фильтры сброшены</string>
     <string name="web_picker_keep_hint">Нажмите на элемент, чтобы сохранить его</string>
     <string name="web_picker_block_hint">Нажмите на элемент, чтобы скрыть его</string>
+    <string name="web_picker_confirm">Подтвердить выбор</string>
+    <string name="web_cached_banner">Показана кешированная версия страницы</string>
+    <string name="web_load_cached_copy">Загрузить кешированную копию</string>
     <string name="web_reset_auth">Сбросить авторизацию</string>
     <string name="web_auth_reset">Авторизация сброшена</string>
     <string name="web_auth_reset_failed">Не удалось сбросить авторизацию</string>

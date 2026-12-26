@@ -1,5 +1,6 @@
 package protect.card_locker;
 
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
@@ -15,6 +16,7 @@ import android.webkit.CookieManager;
 import android.webkit.JsPromptResult;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -95,6 +97,7 @@ public class WebCardActivity extends CatimaAppCompatActivity {
 
     private ExecutorService ioExecutor;
     private ActivityResultLauncher<Intent> exportFileLauncher;
+    private ActivityResultLauncher<Intent> editLauncher;
     private ActivityResultLauncher<String[]> importFileLauncher;
     private WebAuthSnapshot pendingExportSnapshot;
     private char[] pendingExportPassword;
@@ -103,6 +106,10 @@ public class WebCardActivity extends CatimaAppCompatActivity {
     private boolean autoExportLogin;
     private boolean autoImportLogin;
     private boolean elementWatcherActive;
+    private int pageLoadToken;
+    private boolean pageLoading;
+    private boolean pageLoadFailed;
+    private boolean cacheReloadRequested;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -146,6 +153,13 @@ public class WebCardActivity extends CatimaAppCompatActivity {
         importFileLauncher = registerForActivityResult(
                 new ActivityResultContracts.OpenDocument(),
                 this::handleImportFileSelected);
+        editLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == Activity.RESULT_OK) {
+                        reloadAfterEdit(result.getData());
+                    }
+                });
 
         pickerScript = loadPickerScript();
         setupWebView();
@@ -233,7 +247,7 @@ public class WebCardActivity extends CatimaAppCompatActivity {
         settings.setDisplayZoomControls(false);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
-        settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
             CookieManager.getInstance().setAcceptCookie(true);
             CookieManager.getInstance().setAcceptThirdPartyCookies(binding.webView, true);
@@ -270,6 +284,14 @@ public class WebCardActivity extends CatimaAppCompatActivity {
                     return;
                 }
                 elementWatcherActive = false;
+                pageLoadToken++;
+                pageLoading = true;
+                pageLoadFailed = false;
+                if (!cacheReloadRequested) {
+                    view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+                }
+                binding.cachedBanner.setVisibility(View.GONE);
+                updateCachedCopyButton();
                 if (isPickerMode()) {
                     if (pickerPageUrl != null && url != null && !url.equals(pickerPageUrl)) {
                         cancelPickerDueToNavigation();
@@ -293,6 +315,11 @@ public class WebCardActivity extends CatimaAppCompatActivity {
                     return;
                 }
                 currentUrl = url;
+                pageLoading = false;
+                view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+                cacheReloadRequested = false;
+                updateCachedCopyButton();
+                detectCachedPage();
                 if (pendingImportSnapshot != null) {
                     WebAuthSnapshot snapshot = pendingImportSnapshot;
                     pendingImportSnapshot = null;
@@ -321,6 +348,18 @@ public class WebCardActivity extends CatimaAppCompatActivity {
             }
 
             @Override
+            public void onReceivedError(WebView view, WebResourceRequest request,
+                                        WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (destroyed || request == null || !request.isForMainFrame()) {
+                    return;
+                }
+                pageLoading = false;
+                pageLoadFailed = true;
+                updateCachedCopyButton();
+            }
+
+            @Override
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 handler.cancel();
             }
@@ -330,6 +369,52 @@ public class WebCardActivity extends CatimaAppCompatActivity {
     private void setupControls() {
         binding.errorConfigureButton.setOnClickListener(v -> configureFromDisplay());
         binding.errorRefreshButton.setOnClickListener(v -> refreshDisplay());
+        binding.pickerConfirmButton.setOnClickListener(v -> {
+            if (isPickerMode()) {
+                finishPicker();
+            }
+        });
+        binding.cachedCopyButton.setOnClickListener(v -> loadCachedCopy());
+    }
+
+    private void updateCachedCopyButton() {
+        boolean show = pageLoading || pageLoadFailed;
+        binding.cachedCopyButton.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void loadCachedCopy() {
+        String url = binding.webView.getUrl();
+        if (!isAllowedUrl(url)) {
+            url = currentUrl;
+        }
+        if (!isAllowedUrl(url)) {
+            url = config.startUrl;
+        }
+        if (!isAllowedUrl(url)) {
+            return;
+        }
+        cacheReloadRequested = true;
+        binding.cachedBanner.setVisibility(View.GONE);
+        binding.webView.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+        currentUrl = url;
+        binding.webView.loadUrl(url);
+    }
+
+    private void detectCachedPage() {
+        int token = pageLoadToken;
+        binding.webView.evaluateJavascript(
+                "(function(){try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation');"
+                        + "if(!n||!n.length){return 'unknown';}var e=n[0];"
+                        + "if(e.deliveryType==='cache'){return 'cache';}"
+                        + "if(e.transferSize===0&&(e.decodedBodySize>0||e.encodedBodySize>0)){return 'cache';}"
+                        + "return 'network';}catch(e){return 'unknown';}})()",
+                value -> {
+                    if (destroyed || token != pageLoadToken) {
+                        return;
+                    }
+                    boolean cached = value != null && value.contains("cache");
+                    binding.cachedBanner.setVisibility(cached ? View.VISIBLE : View.GONE);
+                });
     }
 
     private void registerBackHandler() {
@@ -348,15 +433,6 @@ public class WebCardActivity extends CatimaAppCompatActivity {
                 getOnBackPressedDispatcher().onBackPressed();
             }
         });
-    }
-
-    private void switchToDisplay() {
-        mode = Mode.DISPLAY;
-        binding.errorPanel.setVisibility(View.GONE);
-        updateBottomBar();
-        String url = displayUrl();
-        currentUrl = url;
-        binding.webView.loadUrl(url);
     }
 
     private void refreshBrowsePage() {
@@ -481,28 +557,6 @@ public class WebCardActivity extends CatimaAppCompatActivity {
         updateBottomBar();
     }
 
-    private void resetFilters() {
-        WebCardConfig resetConfig = new WebCardConfig(
-                card.id, config.startUrl, null,
-                new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-        if (!TypedCardStore.updateWebConfig(database, resetConfig)) {
-            Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
-            return;
-        }
-        config.entryUrl = null;
-        config.keepSelectors = new ArrayList<>();
-        config.blockSelectors = new ArrayList<>();
-        config.stopSelectors = new ArrayList<>();
-        pendingKeep.clear();
-        pendingBlock.clear();
-        mode = Mode.BROWSE;
-        binding.errorPanel.setVisibility(View.GONE);
-        updateBottomBar();
-        Toast.makeText(this, R.string.web_filters_reset, Toast.LENGTH_SHORT).show();
-        currentUrl = config.startUrl;
-        binding.webView.loadUrl(config.startUrl);
-    }
-
     private void updateBottomBar() {
         androidx.appcompat.app.ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {
@@ -514,6 +568,7 @@ public class WebCardActivity extends CatimaAppCompatActivity {
                 actionBar.setSubtitle(null);
             }
         }
+        binding.pickerConfirmButton.setVisibility(isPickerMode() ? View.VISIBLE : View.GONE);
         invalidateOptionsMenu();
     }
 
@@ -537,6 +592,7 @@ public class WebCardActivity extends CatimaAppCompatActivity {
                 if (mode != Mode.DISPLAY) {
                     return false;
                 }
+                binding.cachedBanner.setVisibility(View.GONE);
                 binding.errorPanel.setVisibility(View.VISIBLE);
                 result.confirm("ok");
                 return true;
@@ -754,11 +810,8 @@ public class WebCardActivity extends CatimaAppCompatActivity {
         boolean display = mode == Mode.DISPLAY;
         setMenuItemVisible(menu, R.id.action_web_select_keep, browse || picker);
         setMenuItemVisible(menu, R.id.action_web_select_block, browse || picker);
-        setMenuItemVisible(menu, R.id.action_web_display, browse);
         setMenuItemVisible(menu, R.id.action_web_configure, display);
         setMenuItemVisible(menu, R.id.action_web_refresh, browse || display);
-        setMenuItemVisible(menu, R.id.action_web_reset_filters, browse || display);
-        setMenuItemVisible(menu, R.id.action_web_done, picker);
         setMenuItemVisible(menu, R.id.action_web_cancel, picker);
         setMenuItemVisible(menu, R.id.action_web_edit, browse);
         setMenuItemVisible(menu, R.id.action_web_stop_on_element,
@@ -802,12 +855,6 @@ public class WebCardActivity extends CatimaAppCompatActivity {
             }
             return true;
         }
-        if (id == R.id.action_web_display) {
-            if (mode == Mode.BROWSE) {
-                switchToDisplay();
-            }
-            return true;
-        }
         if (id == R.id.action_web_configure) {
             if (mode == Mode.DISPLAY) {
                 configureFromDisplay();
@@ -822,18 +869,6 @@ public class WebCardActivity extends CatimaAppCompatActivity {
             }
             return true;
         }
-        if (id == R.id.action_web_reset_filters) {
-            if (mode == Mode.BROWSE || mode == Mode.DISPLAY) {
-                resetFilters();
-            }
-            return true;
-        }
-        if (id == R.id.action_web_done) {
-            if (isPickerMode()) {
-                finishPicker();
-            }
-            return true;
-        }
         if (id == R.id.action_web_cancel) {
             if (isPickerMode()) {
                 cancelPicker();
@@ -842,7 +877,9 @@ public class WebCardActivity extends CatimaAppCompatActivity {
         }
         if (id == R.id.action_web_edit) {
             if (mode == Mode.BROWSE) {
-                CardRouter.edit(this, card);
+                Intent editIntent = new Intent(this, WebCardEditActivity.class);
+                editIntent.putExtra(WebCardEditActivity.BUNDLE_ID, card.id);
+                editLauncher.launch(editIntent);
             }
             return true;
         }
@@ -851,6 +888,49 @@ public class WebCardActivity extends CatimaAppCompatActivity {
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void reloadAfterEdit(@Nullable Intent data) {
+        if (destroyed) {
+            return;
+        }
+        LoyaltyCard updatedCard = DBHelper.getLoyaltyCard(this, database, card.id);
+        if (updatedCard != null && updatedCard.kind == CardKind.WEB) {
+            card = updatedCard;
+            setTitle(card.store);
+        }
+        WebCardConfig updatedConfig = TypedCardStore.getWebConfig(database, card.id);
+        if (updatedConfig == null || !WebCardConfig.isValidUrl(updatedConfig.startUrl)) {
+            Toast.makeText(this, R.string.noCardExistsError, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        updatedConfig.keepSelectors = sanitizeSelectors(updatedConfig.keepSelectors);
+        updatedConfig.blockSelectors = sanitizeSelectors(updatedConfig.blockSelectors);
+        updatedConfig.stopSelectors = sanitizeSelectors(updatedConfig.stopSelectors);
+        updatedConfig.stopSelectors.retainAll(updatedConfig.keepSelectors);
+        config = updatedConfig;
+        boolean resetAuth = data != null
+                && data.getBooleanExtra(WebCardEditActivity.RESULT_RESET_AUTH, false);
+        if (resetAuth) {
+            binding.webView.clearCache(true);
+            binding.webView.clearHistory();
+        }
+        pendingKeep.clear();
+        pendingBlock.clear();
+        pickerPreviousMode = Mode.BROWSE;
+        pickerPageUrl = null;
+        boolean hasSavedView = !resetAuth
+                && (config.entryUrl != null
+                || !config.keepSelectors.isEmpty()
+                || !config.blockSelectors.isEmpty());
+        mode = (mode == Mode.DISPLAY && hasSavedView) ? Mode.DISPLAY : Mode.BROWSE;
+        binding.errorPanel.setVisibility(View.GONE);
+        binding.cachedBanner.setVisibility(View.GONE);
+        updateBottomBar();
+        String target = mode == Mode.DISPLAY ? displayUrl() : config.startUrl;
+        currentUrl = target;
+        binding.webView.loadUrl(target);
     }
 
     private void showStopSelectorDialog() {

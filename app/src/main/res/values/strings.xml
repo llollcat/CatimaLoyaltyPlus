@@ -178,12 +178,14 @@
     <string name="web_max_selectors">Maximum number of selectors reached</string>
     <string name="web_display_missing">The saved elements are not on this page. The page may have changed or the session expired.</string>
     <string name="web_configure">Configure</string>
-    <string name="web_menu_display">Filtered view</string>
     <string name="web_menu_refresh">Refresh page</string>
     <string name="web_menu_edit">Edit card</string>
     <string name="web_filters_reset">Filters reset</string>
     <string name="web_picker_keep_hint">Tap an element to keep it</string>
     <string name="web_picker_block_hint">Tap an element to hide it</string>
+    <string name="web_picker_confirm">Confirm selection</string>
+    <string name="web_cached_banner">Cached version of the page is shown</string>
+    <string name="web_load_cached_copy">Load cached copy</string>
     <string name="web_reset_auth">Reset authorization</string>
     <string name="web_auth_reset">Authorization reset</string>
     <string name="web_auth_reset_failed">Could not reset authorization</string>
