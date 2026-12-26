@@ -134,6 +134,13 @@ public class TypedCardStoreTest {
         assertEquals(Integer.valueOf(7), renamed.headerColor);
         assertEquals(CardKind.WEB, renamed.kind);
 
+        assertTrue(TypedCardStore.updateCardFields(database, context, (int) id,
+                "renamed", "changed", "123456", 7));
+        LoyaltyCard renumbered = DBHelper.getLoyaltyCard(context, database, (int) id);
+        assertNotNull(renumbered);
+        assertEquals("123456", renumbered.cardId);
+        assertEquals(Integer.valueOf(7), renumbered.headerColor);
+
         try (Cursor codeCursor = DBHelper.getLoyaltyCardCursor(database, CardKind.CODE)) {
             assertEquals(0, codeCursor.getCount());
         }

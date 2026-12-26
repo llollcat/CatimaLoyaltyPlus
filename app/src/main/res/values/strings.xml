@@ -184,6 +184,12 @@
     <string name="web_filters_reset">Filters reset</string>
     <string name="web_picker_keep_hint">Tap an element to keep it</string>
     <string name="web_picker_block_hint">Tap an element to hide it</string>
+    <string name="web_reset_auth">Reset authorization</string>
+    <string name="web_auth_reset">Authorization reset</string>
+    <string name="web_auth_reset_failed">Could not reset authorization</string>
+    <string name="web_reset_auth_confirm_title">Reset authorization?</string>
+    <string name="web_reset_auth_confirm_message">Cookies and site storage for the card website will be cleared.</string>
+    <string name="loading_apps">Loading applications…</string>
     <string name="web_export_login">Export login</string>
     <string name="web_import_login">Import login</string>
     <string name="web_auth_limitations">Only the current origin is included. IndexedDB and iframes are not included. SSO domains are not included. Cookie attributes are lost, and HttpOnly cookies may not be exported. Session cookies do not restore their lifetime.</string>

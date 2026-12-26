@@ -227,6 +227,12 @@ public class TypedCardStore {
 
     public static boolean updateCardMetadata(SQLiteDatabase database, Context context, int cardId,
                                              String store, String note, @Nullable Integer headerColor) {
+        return updateCardFields(database, context, cardId, store, note, null, headerColor);
+    }
+
+    public static boolean updateCardFields(SQLiteDatabase database, Context context, int cardId,
+                                           String store, String note, @Nullable String cardNumber,
+                                           @Nullable Integer headerColor) {
         database.beginTransaction();
         boolean updated;
         try {
@@ -234,6 +240,9 @@ public class TypedCardStore {
             values.put(DBHelper.LoyaltyCardDbIds.STORE, store);
             values.put(DBHelper.LoyaltyCardDbIds.NOTE, note);
             values.put(DBHelper.LoyaltyCardDbIds.HEADER_COLOR, headerColor);
+            if (cardNumber != null) {
+                values.put(DBHelper.LoyaltyCardDbIds.CARD_ID, cardNumber);
+            }
             updated = database.update(DBHelper.LoyaltyCardDbIds.TABLE, values,
                     DBHelper.LoyaltyCardDbIds.ID + "=?", new String[]{String.valueOf(cardId)}) == 1;
             if (updated) {

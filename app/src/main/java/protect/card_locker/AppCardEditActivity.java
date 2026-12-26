@@ -2,17 +2,13 @@ package protect.card_locker;
 
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextWatcher;
-import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.util.DisplayMetrics;
+import android.view.View;
+import android.view.Window;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
@@ -20,58 +16,44 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import protect.card_locker.databinding.AppCardEditActivityBinding;
+import protect.card_locker.databinding.AppChooserDialogBinding;
 
-public class AppCardEditActivity extends CatimaAppCompatActivity {
-    public static final String BUNDLE_ID = "id";
+public class AppCardEditActivity extends TypedCardEditActivity {
     private static final String STATE_SELECTED_PACKAGE = "selectedPackage";
     private static final String STATE_SELECTED_APP_NAME = "selectedAppName";
 
-    private AppCardEditActivityBinding binding;
-    private SQLiteDatabase database;
-    private LoyaltyCard existingCard;
+    private AppCardEditActivityBinding typeBinding;
     private String selectedFromListPackage;
     private boolean updatingUri;
+    private String preparedUri;
+    private boolean preparedResolved;
 
     @Override
-    protected void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        binding = AppCardEditActivityBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
-        Utils.applyWindowInsets(binding.getRoot());
-        setSupportActionBar(binding.toolbar);
-        enableToolbarBackButton();
+    protected CardKind getCardKind() {
+        return CardKind.APP;
+    }
 
-        database = new DBHelper(this).getWritableDatabase();
-        int cardId = getIntent().getIntExtra(BUNDLE_ID, 0);
-        if (cardId != 0) {
-            existingCard = DBHelper.getLoyaltyCard(this, database, cardId);
-            if (existingCard == null || existingCard.kind != CardKind.APP) {
-                Toast.makeText(this, R.string.noCardExistsError, Toast.LENGTH_LONG).show();
-                finish();
-                return;
-            }
-            setTitle(R.string.editCardTitle);
-            if (savedInstanceState == null) {
-                populateFromExisting(cardId, existingCard);
-            }
-        } else {
-            setTitle(R.string.addCardTitle);
-        }
+    @Override
+    protected int getTypeFieldsLayout() {
+        return R.layout.app_card_edit_activity;
+    }
 
+    @Override
+    protected void onSetupTypeFields(@Nullable Bundle savedInstanceState) {
+        typeBinding = AppCardEditActivityBinding.bind(typeFieldsView);
         if (savedInstanceState != null) {
             selectedFromListPackage = savedInstanceState.getString(STATE_SELECTED_PACKAGE);
-            binding.selectedAppName.setText(savedInstanceState.getString(STATE_SELECTED_APP_NAME, ""));
+            typeBinding.selectedAppName.setText(
+                    savedInstanceState.getString(STATE_SELECTED_APP_NAME, ""));
+        } else if (existingCard != null) {
+            populateFromExisting(existingCard);
         }
 
-        binding.chooseAppButton.setOnClickListener(v -> showAppChooser());
-        binding.fabSave.setOnClickListener(v -> save());
-
-        binding.intentUriEdit.addTextChangedListener(new TextWatcher() {
+        typeBinding.chooseAppButton.setOnClickListener(v -> showAppChooser());
+        typeBinding.intentUriEdit.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
@@ -85,22 +67,20 @@ public class AppCardEditActivity extends CatimaAppCompatActivity {
                 if (!updatingUri) {
                     selectedFromListPackage = null;
                 }
-                binding.intentUriField.setError(null);
+                typeBinding.intentUriField.setError(null);
             }
         });
     }
 
-    private void populateFromExisting(int cardId, LoyaltyCard card) {
-        binding.storeNameEdit.setText(card.store);
-        binding.noteEdit.setText(card.note);
-        AppCardConfig config = TypedCardStore.getAppConfig(database, cardId);
+    private void populateFromExisting(LoyaltyCard card) {
+        AppCardConfig config = TypedCardStore.getAppConfig(database, card.id);
         if (config != null) {
             updatingUri = true;
-            binding.intentUriEdit.setText(config.intentUri);
+            typeBinding.intentUriEdit.setText(config.intentUri);
             updatingUri = false;
             CharSequence appName = resolveAppLabel(config.intentUri);
             if (appName != null) {
-                binding.selectedAppName.setText(appName);
+                typeBinding.selectedAppName.setText(appName);
             }
         }
     }
@@ -120,30 +100,7 @@ public class AppCardEditActivity extends CatimaAppCompatActivity {
     }
 
     private void showAppChooser() {
-        List<LaunchableApps.Entry> entries = LaunchableApps.load(this);
-        if (entries.isEmpty()) {
-            Toast.makeText(this, R.string.no_apps_found, Toast.LENGTH_LONG).show();
-            return;
-        }
-        EditText search = new EditText(this);
-        search.setHint(R.string.app_search_hint);
-        search.setInputType(InputType.TYPE_CLASS_TEXT);
-        search.setSingleLine(true);
-        int padding = Math.round(16 * getResources().getDisplayMetrics().density);
-        search.setPadding(padding, padding / 2, padding, padding / 2);
-
-        ListView list = new ListView(this);
-        list.setDivider(null);
-        int listHeight = Math.round(56 * getResources().getDisplayMetrics().density
-                * Math.min(entries.size(), 7));
-        list.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, listHeight));
-
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.addView(search);
-        container.addView(list);
-
+        AppChooserDialogBinding chooserBinding = AppChooserDialogBinding.inflate(getLayoutInflater());
         AlertDialog[] dialogHolder = new AlertDialog[1];
         AppListAdapter adapter = new AppListAdapter(this, false, null,
                 new AppListAdapter.Listener() {
@@ -159,9 +116,8 @@ public class AppCardEditActivity extends CatimaAppCompatActivity {
                     public void onAppCheckedChanged(LaunchableApps.Entry entry, boolean checked) {
                     }
                 });
-        adapter.setEntries(entries);
-        list.setAdapter(adapter);
-        search.addTextChangedListener(new TextWatcher() {
+        chooserBinding.appChooserList.setAdapter(adapter);
+        chooserBinding.appChooserSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
@@ -178,11 +134,36 @@ public class AppCardEditActivity extends CatimaAppCompatActivity {
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.choose_app)
-                .setView(container)
+                .setView(chooserBinding.getRoot())
                 .setNegativeButton(R.string.cancel, null)
                 .create();
         dialogHolder[0] = dialog;
         dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            DisplayMetrics metrics = getResources().getDisplayMetrics();
+            window.setLayout(Math.round(metrics.widthPixels * 0.95f),
+                    Math.round(metrics.heightPixels * 0.82f));
+        }
+
+        new Thread(() -> {
+            List<LaunchableApps.Entry> entries = LaunchableApps.load(getApplicationContext());
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                chooserBinding.appChooserLoading.setVisibility(View.GONE);
+                if (entries.isEmpty()) {
+                    chooserBinding.appChooserList.setVisibility(View.GONE);
+                    chooserBinding.appChooserEmpty.setVisibility(View.VISIBLE);
+                    return;
+                }
+                chooserBinding.appChooserEmpty.setVisibility(View.GONE);
+                chooserBinding.appChooserList.setVisibility(View.VISIBLE);
+                adapter.setEntries(entries);
+                adapter.filter(chooserBinding.appChooserSearch.getText().toString());
+            });
+        }).start();
     }
 
     private void applyChosenApp(LaunchableApps.Entry entry) {
@@ -193,65 +174,59 @@ public class AppCardEditActivity extends CatimaAppCompatActivity {
         launchIntent.addCategory(Intent.CATEGORY_LAUNCHER);
         launchIntent.setComponent(component);
         updatingUri = true;
-        binding.intentUriEdit.setText(IntentUriCodec.encode(launchIntent));
+        typeBinding.intentUriEdit.setText(IntentUriCodec.encode(launchIntent));
         updatingUri = false;
         selectedFromListPackage = info.activityInfo.packageName;
-        binding.selectedAppName.setText(entry.label);
-        binding.intentUriField.setError(null);
+        typeBinding.selectedAppName.setText(entry.label);
+        typeBinding.intentUriField.setError(null);
     }
-    private void save() {
-        String store = binding.storeNameEdit.getText().toString().trim();
-        if (store.isEmpty()) {
-            binding.storeNameField.setError(getString(R.string.field_must_not_be_empty));
-            return;
-        }
-        String note = binding.noteEdit.getText().toString();
-        String rawUri = binding.intentUriEdit.getText().toString();
 
+    @Override
+    protected boolean prepareTypeSave(boolean confirmed) {
+        String rawUri = typeBinding.intentUriEdit.getText().toString();
         Intent decoded;
         try {
             decoded = IntentUriCodec.decode(rawUri);
         } catch (IllegalArgumentException e) {
-            binding.intentUriField.setError(getString(R.string.invalid_intent_uri));
-            return;
+            showCardTab();
+            typeBinding.intentUriField.setError(getString(R.string.invalid_intent_uri));
+            return false;
         }
-        String uri = decoded.toUri(Intent.URI_INTENT_SCHEME);
-
-        boolean resolved = selectedFromListPackage != null
+        typeBinding.intentUriField.setError(null);
+        preparedUri = decoded.toUri(Intent.URI_INTENT_SCHEME);
+        preparedResolved = selectedFromListPackage != null
                 || getPackageManager().resolveActivity(decoded, 0) != null;
+        return true;
+    }
 
-        if (existingCard == null) {
-            LoyaltyCard card = new LoyaltyCard();
-            card.store = store;
-            card.note = note;
-            card.balance = BigDecimal.ZERO;
-            card.barcodeEncoding = StandardCharsets.ISO_8859_1;
-            card.headerColor = Utils.getRandomHeaderColor(this);
-            long id = TypedCardStore.insertAppCard(database, this, card, new AppCardConfig(0, uri));
-            if (id == -1) {
-                Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
-                return;
-            }
-        } else {
-            boolean saved = TypedCardStore.updateCardMetadata(database, this, existingCard.id,
-                    store, note, existingCard.headerColor);
-            saved = saved && TypedCardStore.updateAppConfig(database, new AppCardConfig(existingCard.id, uri));
-            if (!saved) {
-                Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
-                return;
-            }
-        }
+    @Override
+    protected long insertTypeCard(LoyaltyCard card) {
+        return TypedCardStore.insertAppCard(database, this, card,
+                new AppCardConfig(0, preparedUri));
+    }
 
-        if (!resolved) {
-            Toast.makeText(this, R.string.app_card_uri_not_resolved_warning, Toast.LENGTH_LONG).show();
+    @Override
+    protected boolean updateTypeConfig(int cardId) {
+        return TypedCardStore.updateAppConfig(database,
+                new AppCardConfig(cardId, preparedUri));
+    }
+
+    @Override
+    protected void afterSave(int cardId, boolean created) {
+        if (!preparedResolved) {
+            Toast.makeText(this, R.string.app_card_uri_not_resolved_warning,
+                    Toast.LENGTH_LONG).show();
         }
-        finish();
+        super.afterSave(cardId, created);
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(STATE_SELECTED_PACKAGE, selectedFromListPackage);
-        outState.putString(STATE_SELECTED_APP_NAME, binding.selectedAppName.getText().toString());
+        if (typeBinding != null) {
+            outState.putString(STATE_SELECTED_APP_NAME,
+                    typeBinding.selectedAppName.getText().toString());
+        }
     }
 }

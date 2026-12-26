@@ -402,6 +402,12 @@
     <string name="web_filters_reset">Фильтры сброшены</string>
     <string name="web_picker_keep_hint">Нажмите на элемент, чтобы сохранить его</string>
     <string name="web_picker_block_hint">Нажмите на элемент, чтобы скрыть его</string>
+    <string name="web_reset_auth">Сбросить авторизацию</string>
+    <string name="web_auth_reset">Авторизация сброшена</string>
+    <string name="web_auth_reset_failed">Не удалось сбросить авторизацию</string>
+    <string name="web_reset_auth_confirm_title">Сбросить авторизацию?</string>
+    <string name="web_reset_auth_confirm_message">Cookie и хранилище сайта этой карты будут очищены.</string>
+    <string name="loading_apps">Загрузка приложений…</string>
     <string name="web_export_login">Экспортировать вход</string>
     <string name="web_import_login">Импортировать вход</string>
     <string name="web_auth_limitations">Включён только текущий origin. IndexedDB и iframe не включены. Домены SSO не включены. Атрибуты cookie теряются, HttpOnly cookie могут не экспортироваться. Сессионные cookie не сохраняют срок жизни.</string>
