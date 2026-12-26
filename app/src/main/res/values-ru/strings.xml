@@ -378,7 +378,7 @@
     <string name="save_failed">Не удалось сохранить карту</string>
     <string name="app_card_uri_not_resolved_warning">Карта сохранена, но приложение не найдено. Возможно, оно не установлено.</string>
     <string name="app_card_title">Карта приложения</string>
-    <string name="add_api_card">Добавить API-карту</string>
+    <string name="add_api_card">Добавить карту по API</string>
     <string name="api_card_title">API-карта</string>
     <string name="add_web_card">Добавить веб-карту</string>
     <string name="web_card_title">Веб-карта</string>

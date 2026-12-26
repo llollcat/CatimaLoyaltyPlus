@@ -160,7 +160,7 @@
     <string name="leaveWithoutSaveConfirmation">Leave without saving?</string>
     <string name="addManually">Enter the barcode manually</string>
     <string name="app_card_title">App card</string>
-    <string name="add_api_card">Add API card</string>
+    <string name="add_api_card">Add card via API</string>
     <string name="api_card_title">API card</string>
     <string name="add_web_card">Add web card</string>
     <string name="web_card_title">Web card</string>

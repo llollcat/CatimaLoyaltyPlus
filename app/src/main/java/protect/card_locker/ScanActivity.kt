@@ -145,8 +145,8 @@ class ScanActivity : CatimaAppCompatActivity() {
                 getString(R.string.addFromPdfFile),
                 getString(R.string.addFromPkpass),
                 getString(R.string.add_app_card),
-                getString(R.string.add_api_card),
-                getString(R.string.add_web_card)
+                getString(R.string.add_web_card),
+                getString(R.string.add_api_card)
             )
             val icons = arrayOf(
                 R.drawable.baseline_block_24,
@@ -154,9 +154,9 @@ class ScanActivity : CatimaAppCompatActivity() {
                 R.drawable.baseline_image_24,
                 R.drawable.baseline_picture_as_pdf_24,
                 R.drawable.local_activity_24px,
-                R.drawable.local_activity_24px,
-                R.drawable.local_activity_24px,
-                R.drawable.local_activity_24px
+                R.drawable.ic_baseline_apps_24,
+                R.drawable.ic_baseline_language_24,
+                R.drawable.ic_baseline_code_24
             )
             val columns = arrayOf("text", "icon")
 
@@ -185,8 +185,8 @@ class ScanActivity : CatimaAppCompatActivity() {
                         3 -> addFromPdf()
                         4 -> addFromPkPass()
                         5 -> addAppCard()
-                        6 -> addApiCard()
-                        7 -> addWebCard()
+                        6 -> addWebCard()
+                        7 -> addApiCard()
                         else -> throw IllegalArgumentException(
                             "Unknown 'Add a card in a different way' dialog option: $i"
                         )
