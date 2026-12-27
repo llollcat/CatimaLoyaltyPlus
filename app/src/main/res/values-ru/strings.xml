@@ -169,7 +169,8 @@
     <string name="rate_this_app">Оценить приложение</string>
     <string name="and_data_usage">и использование данных</string>
     <string name="on_google_play">в Google Play</string>
-    <string name="source_repository">Исходный код</string>
+    <string name="catima_plus_repository">Репозиторий Catima Plus</string>
+    <string name="source_repository">Репозиторий оригинального Catima</string>
     <string name="license">Лицензия</string>
     <string name="help_translate_this_app">Помощь в переводе приложения</string>
     <string name="exportPassword">Защитить файл экспорта паролем (необязательно)</string>
@@ -209,10 +210,10 @@
     </plurals>
     <string name="nextCard">Следующая</string>
     <string name="previousCard">Предыдущая</string>
-    <string name="welcome">Добро пожаловать в Catima</string>
+    <string name="welcome">Добро пожаловать в Catima Plus</string>
     <string name="failedToOpenUrl">Сначала необходимо установить браузер</string>
     <string name="failedToRetrieveImageFile">Невозможно получить файл изображения</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Для сканирования штрих-кодов Catima требуется доступ к камере устройства. Нажмите здесь, чтобы изменить настройки разрешений.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Для сканирования штрих-кодов Catima Plus требуется доступ к камере устройства. Нажмите здесь, чтобы изменить настройки разрешений.</string>
     <string name="updateBalance">Обновить баланс</string>
     <string name="newBalanceSentence">Новый баланс: <xliff:g>%s</xliff:g></string>
     <string name="currentBalanceSentence">Текущий баланс: <xliff:g>%s</xliff:g></string>
@@ -237,8 +238,8 @@
     <string name="show_validity">Показывать срок действия</string>
     <string name="show_name_below_image_thumbnail">Показывать название под миниатюрой</string>
     <string name="show_balance">Показывать баланс</string>
-    <string name="permissionReadCardsDescription">чтение ваших карт Catima и всех их данных, включая заметки и изображения</string>
-    <string name="permissionReadCardsLabel">Чтение карт Catima</string>
+    <string name="permissionReadCardsDescription">чтение ваших карт Catima Plus и всех их данных, включая заметки и изображения</string>
+    <string name="permissionReadCardsLabel">Чтение карт Catima Plus</string>
     <string name="settings_allow_content_provider_read_summary">Разрешить приложению Gadgetbridge синхронизировать ваши карты с поддерживаемыми часами</string>
     <string name="settings_allow_content_provider_read_title">Синхронизация с Gadgetbridge</string>
     <string name="settings_category_title_privacy">Конфиденциальность</string>
@@ -260,7 +261,7 @@
     <string name="enter_card_id">Введите номер или текст с карты</string>
     <string name="addWithoutBarcode">Добавить карту без штрих-кода</string>
     <string name="field_must_not_be_empty">Поле не может быть пустым</string>
-    <string name="app_name">Catima</string>
+    <string name="app_name">Catima Plus</string>
     <string name="add_manually_warning_title">Рекомендуется сканирование</string>
     <string name="continue_">Продолжить</string>
     <string name="add_manually_warning_message">В некоторых картах значение штрих-кода отличается от написанного на карте номера, из-за чего введение штрих-кода вручную не всегда работает. Вместо этого рекомендуется отсканировать штрих-код камерой. Продолжить?</string>
@@ -297,7 +298,7 @@
     <string name="width">Ширина</string>
     <string name="setBarcodeWidth">Указать ширину штрих-кода</string>
     <string name="card_list_widget_name">Список карт</string>
-    <string name="card_list_widget_empty">После добавления карт лояльности в Catima, они появятся здесь. Если у вас есть карты, убедитесь, что они не архивированы.</string>
+    <string name="card_list_widget_empty">После добавления карт лояльности в Catima Plus, они появятся здесь. Если у вас есть карты, убедитесь, что они не архивированы.</string>
     <string name="cardWithNumber">Карта <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Карта <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Не поворачивайте устройство, так как это отменит действие</string>
@@ -318,7 +319,7 @@
     <string name="open_in_gallery">Открыть в галерее</string>
     <string name="settings_wear_sync">Синхронизация с Wear OS</string>
     <string name="settings_wear_sync_summary">Разрешить приложению-компаньону Wear OS читать ваши карты по Bluetooth</string>
-    <string name="wear_sync_permission_required">Для синхронизации умными часами Wear OS Catima требуются разрешения, в которых ранее было отказано</string>
+    <string name="wear_sync_permission_required">Для синхронизации умными часами Wear OS Catima Plus требуются разрешения, в которых ранее было отказано</string>
     <string name="settings_wear_sync_devices">Доверенные устройства Wear OS</string>
     <string name="settings_wear_sync_devices_summary">Управление устройствами, которым разрешена синхронизация по Bluetooth</string>
     <string name="settings_wear_sync_no_devices">Нет доверенных устройств</string>
@@ -338,7 +339,7 @@
         <item quantity="other"><xliff:g>%d</xliff:g> заблокированных устройств</item>
     </plurals>
     <string name="settings_wear_sync_unpair_title">Удалить устройство?</string>
-    <string name="settings_wear_sync_unpair_message">Удалить <xliff:g>%1$s</xliff:g> из Catima? Он больше не сможет синхронизировать ваши карты.</string>
+    <string name="settings_wear_sync_unpair_message">Удалить <xliff:g>%1$s</xliff:g> из Catima Plus? Он больше не сможет синхронизировать ваши карты.</string>
     <string name="settings_wear_sync_unblock_message">Удалить устройство <xliff:g>%1$s</xliff:g> из списка заблокированных? Оно снова сможет запросить доступ.</string>
     <string name="settings_wear_sync_unpair">Удалить</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
@@ -351,10 +352,10 @@
     <string name="wear_bt_pairing_allowed">Устройству <xliff:g>%1$s</xliff:g> разрешена синхронизация.</string>
     <string name="wear_bt_pairing_blocked">Устройство <xliff:g>%1$s</xliff:g> заблокировано.</string>
     <string name="wear_bt_pairing_mismatch_title">Новый запрос на авторизацию от <xliff:g>%1$s</xliff:g></string>
-    <string name="wear_bt_pairing_mismatch_message">Данное устройство ранее было авторизовано, но теперь предоставляет другой токен идентификации. Это происходит, когда приложение Wear OS переустанавливается или его данные очищаются. Также это может указывать на попытку подделать MAC-адрес Bluetooth.\n\nРазрешайте только в том случае, если вы недавно переустановили приложение Catima Wear OS на этих часах.</string>
+    <string name="wear_bt_pairing_mismatch_message">Данное устройство ранее было авторизовано, но теперь предоставляет другой токен идентификации. Это происходит, когда приложение Wear OS переустанавливается или его данные очищаются. Также это может указывать на попытку подделать MAC-адрес Bluetooth.\n\nРазрешайте только в том случае, если вы недавно переустановили приложение Catima Plus Wear OS на этих часах.</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="wear_bt_channel_name">Компаньон Wear OS</string>
-    <string name="wear_bt_notification_title">Синхронизация Catima с Wear OS активна</string>
+    <string name="wear_bt_notification_title">Синхронизация Catima Plus с Wear OS активна</string>
     <string name="settings_category_title_smartwatch">Поддержка умных часов</string>
     <string name="wear_bt_failed_foreground_notification_title">Невозможно запустить службу синхронизации Wear OS</string>
     <string name="wear_bt_critical_error_channel_name">Критическая ошибка синхронизации Wear OS</string>
@@ -447,10 +448,10 @@
     <string name="refresh">Обновить</string>
     <string name="loading">Загрузка:</string>
     <string name="settings_floating_icon">Плавающая иконка</string>
-    <string name="settings_floating_icon_summary">Показывать плавающую иконку Catima поверх других приложений</string>
+    <string name="settings_floating_icon_summary">Показывать плавающую иконку Catima Plus поверх других приложений</string>
     <string name="floating_icon_title">Плавающая иконка</string>
-    <string name="floating_icon_service_label">Плавающая иконка Catima</string>
-    <string name="floating_icon_service_description">Показывает небольшую иконку Catima поверх других приложений. Требуется разрешение «Поверх других приложений». Служба специальных возможностей не используется.</string>
+    <string name="floating_icon_service_label">Плавающая иконка Catima Plus</string>
+    <string name="floating_icon_service_description">Показывает небольшую иконку Catima Plus поверх других приложений. Требуется разрешение «Поверх других приложений». Служба специальных возможностей не используется.</string>
     <string name="floating_icon_permission_granted">Разрешение на наложение: выдано</string>
     <string name="floating_icon_permission_missing">Разрешение на наложение: не выдано</string>
     <string name="floating_icon_open_overlay_settings">Открыть настройки разрешения на наложение</string>
@@ -461,10 +462,10 @@
     <string name="floating_icon_usage_granted">Доступ к истории использования: выдан</string>
     <string name="floating_icon_usage_missing">Доступ к истории использования: не выдан</string>
     <string name="floating_icon_removed">Плавающая иконка удалена</string>
-    <string name="floating_icon_settings_limitations">Некоторые приложения и системные экраны блокируют наложение поверх других приложений. Для определения приложения на переднем плане нужен доступ к истории использования. Иконка скрыта, пока Catima на переднем плане, и показывается только поверх выбранных приложений. Нажатие открывает Catima обычным образом. Постоянное уведомление позволяет остановить иконку. Служба специальных возможностей не используется.</string>
+    <string name="floating_icon_settings_limitations">Некоторые приложения и системные экраны блокируют наложение поверх других приложений. Для определения приложения на переднем плане нужен доступ к истории использования. Иконка скрыта, пока Catima Plus на переднем плане, и показывается только поверх выбранных приложений. Нажатие открывает Catima Plus обычным образом. Постоянное уведомление позволяет остановить иконку. Служба специальных возможностей не используется.</string>
     <string name="floating_icon_notification_channel">Плавающая иконка</string>
-    <string name="floating_icon_notification_title">Плавающая иконка Catima</string>
-    <string name="floating_icon_notification_text">Нажмите, чтобы открыть Catima</string>
+    <string name="floating_icon_notification_title">Плавающая иконка Catima Plus</string>
+    <string name="floating_icon_notification_text">Нажмите, чтобы открыть Catima Plus</string>
     <string name="floating_icon_notification_stop">Остановить</string>
     <string name="app_search_hint">Поиск приложений</string>
     <string name="web_stop_loading_on_element">Останавливать загрузку при появлении элемента</string>

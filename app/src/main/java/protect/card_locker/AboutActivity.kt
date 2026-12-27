@@ -107,6 +107,12 @@ fun AboutScreenContent(
                 )
             )
             CatimaAboutSection(
+                stringResource(R.string.catima_plus_repository),
+                stringResource(R.string.on_github),
+                modifier = Modifier.testTag("card_source_catima_plus"),
+                onClickUrl = "https://github.com/llollcat/CatimaLoyaltyPlus"
+            )
+            CatimaAboutSection(
                 stringResource(R.string.source_repository),
                 stringResource(R.string.on_github),
                 modifier = Modifier.testTag("card_source_github"),

@@ -45,6 +45,7 @@ class AboutActivityTest {
         onNodeWithTag("card_license").assertIsDisplayed()
 
         // We might be off the screen so start scrolling
+        onNodeWithTag("card_source_catima_plus").performScrollTo().assertIsDisplayed()
         onNodeWithTag("card_source_github").performScrollTo().assertIsDisplayed()
         onNodeWithTag("card_privacy_policy").performScrollTo().assertIsDisplayed()
         onNodeWithTag("card_donate").performScrollTo().assertIsDisplayed()
