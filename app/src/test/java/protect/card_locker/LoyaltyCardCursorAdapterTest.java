@@ -9,7 +9,9 @@ import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.constraintlayout.widget.ConstraintLayout;
@@ -94,6 +96,23 @@ public class LoyaltyCardCursorAdapterTest {
         }
     }
 
+
+    @Test
+    public void TestCursorAdapterTemplateIcon() {
+        DBHelper.insertLoyaltyCard(mDatabase, activity, "store", "", null, null, new BigDecimal("0"), null, "cardId", null, CatimaBarcode.fromBarcode(BarcodeFormat.UPC_A), StandardCharsets.ISO_8859_1, Color.BLACK, 0, null, 0, "template:coffee");
+        Cursor cursor = DBHelper.getLoyaltyCardCursor(mDatabase);
+        assertTrue(cursor.moveToFirst());
+
+        View view = createView(cursor);
+        ImageView image = view.findViewById(R.id.thumbnail);
+        TextView text = view.findViewById(R.id.thumbnail_text);
+        assertEquals(View.VISIBLE, image.getVisibility());
+        assertTrue(image.getDrawable() != null);
+        assertEquals(View.GONE, text.getVisibility());
+        assertEquals(Color.BLACK, ((ColorDrawable) image.getBackground()).getColor());
+
+        cursor.close();
+    }
 
     @Test
     public void TestCursorAdapterEmptyNote() {

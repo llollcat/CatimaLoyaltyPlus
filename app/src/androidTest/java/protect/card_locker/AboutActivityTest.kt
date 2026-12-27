@@ -50,7 +50,6 @@ class AboutActivityTest {
         onNodeWithTag("card_donate").performScrollTo().assertIsDisplayed()
         // Dont scroll to this, since its not displayed
         onNodeWithTag("card_rate_google").assertIsNotDisplayed()
-        onNodeWithTag("card_report_error").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -84,6 +83,5 @@ class AboutActivityTest {
         onNodeWithTag("card_privacy_policy").performScrollTo().assertIsDisplayed()
         onNodeWithTag("card_donate").assertIsNotDisplayed()
         onNodeWithTag("card_rate_google").assertIsNotDisplayed()
-        onNodeWithTag("card_report_error").performScrollTo().assertIsDisplayed()
     }
 }

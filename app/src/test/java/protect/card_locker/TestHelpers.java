@@ -25,14 +25,16 @@ public class TestHelpers {
         try (Cursor cursor = DBHelper.getLoyaltyCardCursor(database)) {
             cursor.moveToFirst();
             while (!cursor.isAfterLast()) {
-                int cardID = cursor.getColumnIndex(DBHelper.LoyaltyCardDbIds.ID);
+                int cardIdColumn = cursor.getColumnIndex(DBHelper.LoyaltyCardDbIds.ID);
+                int cardId = cursor.getInt(cardIdColumn);
 
                 for (ImageLocationType imageLocationType : ImageLocationType.values()) {
                     try {
-                        Utils.saveCardImage(context.getApplicationContext(), null, cardID, imageLocationType);
+                        Utils.saveCardImage(context.getApplicationContext(), null, cardId, imageLocationType);
                     } catch (FileNotFoundException ignored) {
                     }
                 }
+                protect.card_locker.webauth.WebAuthStore.delete(context, cardId);
 
                 cursor.moveToNext();
             }
@@ -42,6 +44,9 @@ public class TestHelpers {
         database.execSQL("delete from " + DBHelper.LoyaltyCardDbIds.TABLE);
         database.execSQL("delete from " + DBHelper.LoyaltyCardDbGroups.TABLE);
         database.execSQL("delete from " + DBHelper.LoyaltyCardDbIdsGroups.TABLE);
+        database.execSQL("delete from " + DBHelper.WEB_CARD_CONFIG_TABLE);
+        database.execSQL("delete from " + DBHelper.API_CARD_CONFIG_TABLE);
+        database.execSQL("delete from " + DBHelper.APP_CARD_CONFIG_TABLE);
 
         return db;
     }

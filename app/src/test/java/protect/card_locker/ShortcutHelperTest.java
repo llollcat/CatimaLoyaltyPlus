@@ -2,6 +2,7 @@ package protect.card_locker;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
@@ -22,6 +23,8 @@ import org.robolectric.android.controller.ActivityController;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 
 @RunWith(RobolectricTestRunner.class)
@@ -87,6 +90,46 @@ public class ShortcutHelperTest {
         Integer[] idsAfterUnarchive = getShortcutIds(mainActivity);
 
         assertArrayEquals(new Integer[] {id4, id3, id2}, idsAfterUnarchive);
+    }
+
+    @Test
+    public void allCardKindsAreIncludedInShortcuts() {
+        LoyaltyCard webCard = new LoyaltyCard();
+        webCard.store = "web";
+        webCard.note = "";
+        webCard.balance = BigDecimal.ZERO;
+        webCard.barcodeEncoding = StandardCharsets.ISO_8859_1;
+        webCard.headerColor = Color.BLACK;
+        int webId = (int) TypedCardStore.insertWebCard(mDatabase, mActivity, webCard,
+                new WebCardConfig(0, "https://example.com", null, Collections.emptyList(), Collections.emptyList()));
+
+        LoyaltyCard apiCard = new LoyaltyCard();
+        apiCard.store = "api";
+        apiCard.note = "";
+        apiCard.balance = BigDecimal.ZERO;
+        apiCard.barcodeEncoding = StandardCharsets.ISO_8859_1;
+        apiCard.headerColor = Color.BLACK;
+        int apiId = (int) TypedCardStore.insertApiCard(mDatabase, mActivity, apiCard,
+                new ApiCardConfig(0, "blob", "RAW", "", "UPC_A"));
+
+        LoyaltyCard appCard = new LoyaltyCard();
+        appCard.store = "app";
+        appCard.note = "";
+        appCard.balance = BigDecimal.ZERO;
+        appCard.barcodeEncoding = StandardCharsets.ISO_8859_1;
+        appCard.headerColor = Color.BLACK;
+        int appId = (int) TypedCardStore.insertAppCard(mDatabase, mActivity, appCard,
+                new AppCardConfig(0, "intent:#Intent;action=android.intent.action.MAIN;end"));
+
+        ShortcutHelper.maxShortcuts = 7;
+        ActivityController activityController = Robolectric.buildActivity(MainActivity.class).create();
+        Activity mainActivity = (Activity) activityController.get();
+        activityController.pause();
+        activityController.resume();
+
+        Integer[] ids = getShortcutIds(mainActivity);
+        assertEquals(7, ids.length);
+        assertTrue(Arrays.asList(ids).containsAll(Arrays.asList(id1, id2, id3, id4, webId, apiId, appId)));
     }
 
     @Test
