@@ -146,7 +146,7 @@ fun AboutScreenContent(
                     stringResource(R.string.rate_this_app),
                     stringResource(R.string.on_google_play),
                     modifier = Modifier.testTag("card_rate_google"),
-                    onClickUrl = "https://play.google.com/store/apps/details?id=me.hackerchick.catima"
+                    onClickUrl = "https://play.google.com/store/apps/details?id=com.llollcat.catimaplus"
                 )
             }
         }

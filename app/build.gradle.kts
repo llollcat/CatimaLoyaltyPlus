@@ -15,7 +15,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "me.hackerchick.catima"
+        applicationId = "com.llollcat.catimaplus"
         minSdk = 23
         targetSdk = 37
         versionCode = 1012

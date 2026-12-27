@@ -14,9 +14,8 @@ There are 3 release channels, with 2 possible package names:
 
 | Release Channel | Package Name                |
 |-----------------|-----------------------------|
-| Google Play     | me.hackerchick.catima       |
-| F-Droid         | me.hackerchick.catima       |
-| Debug Build     | me.hackerchick.catima.debug |
+| Release         | com.llollcat.catimaplus       |
+| Debug Build     | com.llollcat.catimaplus.debug |
 
 The package names are required for the authority and permissions, as described below.
 
