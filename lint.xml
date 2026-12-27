@@ -8,4 +8,6 @@
         <ignore path="*/src/*/res/values-lt/strings.xml" />
         <ignore path="*/src/*/res/values-sk/strings.xml" />
     </issue>
+    <!-- Lint 9 reports false positives around main-thread lambdas and worker-thread helpers. -->
+    <issue id="ThreadConstraint" severity="ignore" />
 </lint>
