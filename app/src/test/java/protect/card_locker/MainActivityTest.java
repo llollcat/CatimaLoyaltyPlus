@@ -228,7 +228,7 @@ public class MainActivityTest {
 
     @Test
     public void initiallyNoLoyaltyCards() {
-        Activity activity = Robolectric.setupActivity(MainActivity.class);
+        Activity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         assertNotNull(activity);
 
         LinearLayout helpSection = activity.findViewById(R.id.helpSection);
@@ -243,7 +243,7 @@ public class MainActivityTest {
 
     @Test
     public void onCreateShouldInflateLayout() {
-        final MainActivity activity = Robolectric.setupActivity(MainActivity.class);
+        final MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
 
         final Menu menu = shadowOf(activity).getOptionsMenu();
         assertNotNull(menu);
@@ -261,7 +261,7 @@ public class MainActivityTest {
 
     @Test
     public void clickAddStartsScan() {
-        final MainActivity activity = Robolectric.setupActivity(MainActivity.class);
+        final MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
 
         activity.findViewById(R.id.fabAdd).performClick();
 
@@ -736,7 +736,7 @@ public class MainActivityTest {
         activityController.start();
         activityController.resume();
 
-        final Menu menu = shadowOf(Robolectric.setupActivity(MainActivity.class)).getOptionsMenu();
+        final Menu menu = shadowOf(Robolectric.buildActivity(MainActivity.class).setup().get()).getOptionsMenu();
         MenuItem searchMenuItem = menu.findItem(R.id.action_search);
         SearchView mSearchView = (SearchView) searchMenuItem.getActionView();
 

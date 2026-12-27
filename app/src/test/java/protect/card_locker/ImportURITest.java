@@ -32,7 +32,7 @@ public class ImportURITest {
 
     @Before
     public void setUp() {
-        activity = Robolectric.setupActivity(MainActivity.class);
+        activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         importURIHelper = new ImportURIHelper(activity);
         mDatabase = TestHelpers.getEmptyDb(activity).getWritableDatabase();
     }

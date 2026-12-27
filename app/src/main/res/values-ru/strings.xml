@@ -477,6 +477,4 @@
     <string name="exportCard">Экспортировать карту</string>
     <string name="settings_app_brightness">Повышение яркости экрана</string>
     <string name="settings_app_brightness_system">Как в системе</string>
-    <string name="settings_key_app_brightness" translatable="false">pref_app_brightness</string>
-    <string name="settings_key_app_brightness_system" translatable="false">system</string>
 </resources>

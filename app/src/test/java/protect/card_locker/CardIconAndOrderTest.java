@@ -35,7 +35,7 @@ public class CardIconAndOrderTest {
 
     @Before
     public void setUp() {
-        activity = Robolectric.setupActivity(MainActivity.class);
+        activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         database = TestHelpers.getEmptyDb(activity).getWritableDatabase();
     }
 

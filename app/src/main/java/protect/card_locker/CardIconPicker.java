@@ -44,7 +44,8 @@ public final class CardIconPicker {
 
     public static void show(Context context, @Nullable String selectedIcon, int headerColor, Listener listener) {
         BottomSheetDialog dialog = new BottomSheetDialog(context);
-        View content = LayoutInflater.from(context).inflate(R.layout.card_icon_picker, null);
+        View content = LayoutInflater.from(context).inflate(
+                R.layout.card_icon_picker, new android.widget.FrameLayout(context), false);
         RecyclerView grid = content.findViewById(R.id.iconPickerGrid);
         grid.setLayoutManager(new GridLayoutManager(context, 4));
 

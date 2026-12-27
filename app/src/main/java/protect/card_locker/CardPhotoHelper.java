@@ -1,6 +1,7 @@
 package protect.card_locker;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -38,6 +39,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import protect.card_locker.databinding.TypedCardEditActivityBinding;
 import protect.card_locker.shared.ForegroundColorHelper;
@@ -380,6 +382,7 @@ public class CardPhotoHelper {
         cropperLauncher.launch(ucropIntent);
     }
 
+    @SuppressLint("PrivateResource")
     private void configureCropperOptions(UCrop.Options options, boolean cardShapeDefault,
                                          float sourceWidth, float sourceHeight) {
         options.setCompressionFormat(Bitmap.CompressFormat.PNG);
@@ -388,8 +391,8 @@ public class CardPhotoHelper {
         options.setAspectRatioOptions(cardShapeDefault ? 2 : 1,
                 new AspectRatio(null, 1, 1),
                 new AspectRatio(activity.getString(com.yalantis.ucrop.R.string.ucrop_label_original)
-                        .toUpperCase(), sourceWidth, sourceHeight),
-                new AspectRatio(activity.getString(R.string.card).toUpperCase(), 85.6f, 53.98f));
+                        .toUpperCase(Locale.getDefault()), sourceWidth, sourceHeight),
+                new AspectRatio(activity.getString(R.string.card).toUpperCase(Locale.getDefault()), 85.6f, 53.98f));
 
         int colorPrimary = MaterialColors.getColor(activity,
                 androidx.appcompat.R.attr.colorPrimary,

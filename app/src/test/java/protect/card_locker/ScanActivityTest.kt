@@ -45,7 +45,7 @@ class ScanActivityTest {
         assertNotNull(pkpass)
         ShadowContentResolver().registerInputStream(
             uri,
-            RecordingInputStream(pkpass, readStarted, streamClosed, readLooper)
+            RecordingInputStream(pkpass!!, readStarted, streamClosed, readLooper)
         )
         val controller = createActivity()
         val activity = controller.get()
@@ -97,7 +97,7 @@ class ScanActivityTest {
         assertNotNull(pkpass)
         ShadowContentResolver().registerInputStream(
             uri,
-            BlockingInputStream(pkpass, readStarted, releaseRead, streamClosed)
+            BlockingInputStream(pkpass!!, readStarted, releaseRead, streamClosed)
         )
         val controller = createActivity()
         val activity = controller.get()

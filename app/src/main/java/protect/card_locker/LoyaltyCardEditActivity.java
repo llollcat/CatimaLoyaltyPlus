@@ -736,6 +736,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
     // ucrop 2.2.6 initial aspect ratio is glitched when 0x0 is used as the initial ratio option
     // https://github.com/Yalantis/uCrop/blob/281c8e6438d81f464d836fc6b500517144af264a/ucrop/src/main/java/com/yalantis/ucrop/UCropActivity.java#L264
     // so source width height has to be provided for now, depending on whether future versions of ucrop will support 0x0 as the default option
+    @SuppressLint("PrivateResource")
     private void setCropperOptions(boolean cardShapeDefault, float sourceWidth, float sourceHeight) {
         mCropperOptions.setCompressionFormat(TEMP_CROP_IMAGE_FORMAT);
         mCropperOptions.setFreeStyleCropEnabled(true);
@@ -747,8 +748,8 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         }
         mCropperOptions.setAspectRatioOptions(selectedByDefault,
                 new AspectRatio(null, 1, 1),
-                new AspectRatio(getResources().getString(com.yalantis.ucrop.R.string.ucrop_label_original).toUpperCase(), sourceWidth, sourceHeight),
-                new AspectRatio(getResources().getString(R.string.card).toUpperCase(), 85.6f, 53.98f)
+                new AspectRatio(getResources().getString(com.yalantis.ucrop.R.string.ucrop_label_original).toUpperCase(Locale.getDefault()), sourceWidth, sourceHeight),
+                new AspectRatio(getResources().getString(R.string.card).toUpperCase(Locale.getDefault()), 85.6f, 53.98f)
         );
 
         // Fix theming
@@ -1376,6 +1377,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         // Nothing to do, no change made
     }
 
+    @SuppressWarnings("unchecked")
     private void showDatePicker(
             LoyaltyCardField loyaltyCardField,
             @Nullable Date selectedDate,
@@ -1433,6 +1435,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
     // Required to handle configuration changes
     // See https://github.com/material-components/material-components-android/issues/1688
+    @SuppressWarnings("unchecked")
     private void setMaterialDatePickerResultListener() {
         MaterialDatePicker<Long> fragment = (MaterialDatePicker<Long>) getSupportFragmentManager().findFragmentByTag(PICK_DATE_REQUEST_KEY);
         if (fragment != null) {

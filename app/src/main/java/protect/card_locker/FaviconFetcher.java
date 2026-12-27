@@ -12,6 +12,7 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.Locale;
 
 public final class FaviconFetcher {
     private static final int MAX_ICON_BYTES = 512 * 1024;
@@ -36,7 +37,7 @@ public final class FaviconFetcher {
         if (scheme == null || host == null) {
             return null;
         }
-        String lowerScheme = scheme.toLowerCase();
+        String lowerScheme = scheme.toLowerCase(Locale.ROOT);
         if (!"http".equals(lowerScheme) && !"https".equals(lowerScheme)) {
             return null;
         }

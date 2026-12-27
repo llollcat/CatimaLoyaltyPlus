@@ -1,7 +1,6 @@
 package protect.card_locker;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
@@ -42,7 +41,6 @@ public class CatimaAppCompatActivity extends AppCompatActivity {
             View decorView = window.getDecorView();
             WindowInsetsControllerCompat wic = new WindowInsetsControllerCompat(window, decorView);
             wic.setAppearanceLightStatusBars(!darkMode);
-            window.setStatusBarColor(Color.TRANSPARENT);
         }
         // XXX android 9 and below has a nasty rendering bug if the theme was patched earlier
         Utils.postPatchColors(this);

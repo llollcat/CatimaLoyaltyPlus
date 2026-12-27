@@ -1,5 +1,6 @@
 package protect.card_locker;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -210,6 +211,7 @@ public class WebCardActivity extends CatimaAppCompatActivity {
         Utils.applyMaxBrightness(this);
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     private void setupWebView() {
         WebSettings settings = binding.webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -225,10 +227,8 @@ public class WebCardActivity extends CatimaAppCompatActivity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-            CookieManager.getInstance().setAcceptCookie(true);
-            CookieManager.getInstance().setAcceptThirdPartyCookies(binding.webView, true);
-        }
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(binding.webView, true);
 
         binding.webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -249,6 +249,7 @@ public class WebCardActivity extends CatimaAppCompatActivity {
                 return !isAllowedUrl(request.getUrl() != null ? request.getUrl().toString() : null);
             }
 
+            @SuppressWarnings("deprecation")
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return !isAllowedUrl(url);

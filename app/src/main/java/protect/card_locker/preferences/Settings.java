@@ -5,7 +5,6 @@ import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
-import android.view.WindowManager;
 
 import androidx.annotation.IntegerRes;
 import androidx.annotation.Nullable;

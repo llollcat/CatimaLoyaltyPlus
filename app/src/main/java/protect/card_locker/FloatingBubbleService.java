@@ -14,6 +14,8 @@ import android.content.res.Configuration;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+
+import androidx.core.app.ServiceCompat;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -170,7 +172,7 @@ public class FloatingBubbleService extends Service {
     }
 
     private boolean canDrawOverlays() {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this);
+        return Settings.canDrawOverlays(this);
     }
 
     private int defaultY(int screenHeight) {
@@ -204,7 +206,7 @@ public class FloatingBubbleService extends Service {
             UsageEvents.Event event = new UsageEvents.Event();
             while (events.hasNextEvent()) {
                 events.getNextEvent(event);
-                if (event.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                if (event.getEventType() == foregroundEventType()) {
                     String packageName = event.getPackageName();
                     if (packageName != null && !packageName.isEmpty()) {
                         foregroundPackage = packageName;
@@ -267,7 +269,7 @@ public class FloatingBubbleService extends Service {
         params.height = bubbleSizePx;
         params.type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                : WindowManager.LayoutParams.TYPE_PHONE;
+                : legacyOverlayType();
         params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
         params.format = PixelFormat.TRANSLUCENT;
@@ -372,12 +374,21 @@ public class FloatingBubbleService extends Service {
         }
     }
 
-    private void stopForegroundCompat() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            stopForeground(STOP_FOREGROUND_REMOVE);
-        } else {
-            stopForeground(true);
+    @SuppressWarnings("deprecation")
+    private static int foregroundEventType() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return UsageEvents.Event.ACTIVITY_RESUMED;
         }
+        return UsageEvents.Event.MOVE_TO_FOREGROUND;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static int legacyOverlayType() {
+        return WindowManager.LayoutParams.TYPE_PHONE;
+    }
+
+    private void stopForegroundCompat() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
     }
 
     private void createNotificationChannel() {

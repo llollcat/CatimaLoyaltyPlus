@@ -218,9 +218,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
             int transitionRight = incomingIntentExtras.getInt(BUNDLE_TRANSITION_RIGHT, -1);
             if (transitionRight == 1) {
-                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+                overridePendingTransitionCompat(R.anim.slide_in_right, R.anim.slide_out_left);
             } else if (transitionRight == 0) {
-                overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
+                overridePendingTransitionCompat(R.anim.slide_in_left, R.anim.slide_out_right);
             }
         }
 
@@ -486,6 +486,11 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
             database.close();
         }
         super.onDestroy();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void overridePendingTransitionCompat(int enterAnim, int exitAnim) {
+        overridePendingTransition(enterAnim, exitAnim);
     }
 
     private void applyWindowPreferences(Window window) {

@@ -93,12 +93,14 @@ class ImportExportActivity : CatimaAppCompatActivity() {
                         startExport(writer, uri, exportPassword?.toCharArray(), true)
                     } catch (e: IOException) {
                         Log.e(TAG, "Failed to export file: $result", e)
-                        onExportComplete(
-                            ImportExportResult(
-                                ImportExportResultType.GenericFailure,
-                                result.toString()
-                            ), uri
-                        )
+                        runOnUiThread {
+                            onExportComplete(
+                                ImportExportResult(
+                                    ImportExportResultType.GenericFailure,
+                                    result.toString()
+                                ), uri
+                            )
+                        }
                     }
                 }.start()
             }
@@ -180,12 +182,14 @@ class ImportExportActivity : CatimaAppCompatActivity() {
                 startImport(reader, uri, importDataFormat, password, true)
             } catch (e: IOException) {
                 Log.e(TAG, "Failed to import file: $uri", e)
-                onImportComplete(
-                    ImportExportResult(
-                        ImportExportResultType.GenericFailure,
-                        e.toString()
-                    ), uri, importDataFormat
-                )
+                runOnUiThread {
+                    onImportComplete(
+                        ImportExportResult(
+                            ImportExportResultType.GenericFailure,
+                            e.toString()
+                        ), uri, importDataFormat
+                    )
+                }
             }
         }.start()
     }

@@ -44,14 +44,35 @@ public final class CardTemplates {
     }
 
     public static int getDrawableRes(Context context, @Nullable String iconId) {
-        if (iconId == null || !iconId.startsWith(TEMPLATE_PREFIX)) {
+        if (iconId == null) {
             return 0;
         }
-        String name = iconId.substring(TEMPLATE_PREFIX.length());
-        if (!name.matches("[a-z0-9_]+")) {
-            return 0;
+        switch (iconId) {
+            case "template:coffee":
+                return R.drawable.card_template_coffee;
+            case "template:shopping_cart":
+                return R.drawable.card_template_shopping_cart;
+            case "template:gift":
+                return R.drawable.card_template_gift;
+            case "template:restaurant":
+                return R.drawable.card_template_restaurant;
+            case "template:fuel":
+                return R.drawable.card_template_fuel;
+            case "template:fitness":
+                return R.drawable.card_template_fitness;
+            case "template:flight":
+                return R.drawable.card_template_flight;
+            case "template:movie":
+                return R.drawable.card_template_movie;
+            case "template:hotel":
+                return R.drawable.card_template_hotel;
+            case "template:pharmacy":
+                return R.drawable.card_template_pharmacy;
+            case "template:card":
+                return R.drawable.card_template_card;
+            default:
+                return 0;
         }
-        return context.getResources().getIdentifier("card_template_" + name, "drawable", context.getPackageName());
     }
 
     public static boolean isValidId(Context context, @Nullable String iconId) {

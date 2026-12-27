@@ -10,7 +10,6 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.util.DisplayMetrics
 import android.util.Log
 import android.util.TypedValue
 import android.view.LayoutInflater
@@ -25,6 +24,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.SearchView
+import androidx.core.content.IntentCompat
 import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
@@ -648,7 +648,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                     intent.data
                 }
                 Intent.ACTION_SEND -> {
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                    IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
                 }
                 else -> {
                     Log.e(TAG, "Wrong action type to parse intent")
@@ -1017,9 +1017,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     }
 
     private fun scaleScreen() {
-        val displayMetrics = DisplayMetrics()
-        windowManager.defaultDisplay.getMetrics(displayMetrics)
-        val screenHeight = displayMetrics.heightPixels
+        val screenHeight = resources.displayMetrics.heightPixels
         val mediumSizePx = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
             MEDIUM_SCALE_FACTOR_DIP.toFloat(),

@@ -787,14 +787,15 @@ public class Utils {
 
     static public Locale stringToLocale(String localeString) {
         String[] localeParts = localeString.split("-");
-        if (localeParts.length == 1) {
-            return new Locale(localeParts[0]);
+        Locale.Builder builder = new Locale.Builder().setLanguage(localeParts[0]);
+        if (localeParts.length > 1) {
+            String region = localeParts[1];
+            if (region.startsWith("r")) {
+                region = region.substring(1);
+            }
+            builder.setRegion(region);
         }
-
-        if (localeParts[1].startsWith("r")) {
-            localeParts[1] = localeParts[1].substring(1);
-        }
-        return new Locale(localeParts[0], localeParts[1]);
+        return builder.build();
     }
 
     static public Context updateBaseContextLocale(Context context) {
@@ -969,6 +970,7 @@ public class Utils {
     }
 
     // Either pass an Activity on which to call getWindow() or an existing Window (may be null) returned by that function.
+    @SuppressWarnings("deprecation")
     public static void setNavigationBarColor(@Nullable AppCompatActivity activity, @Nullable Window window, int color, boolean useLightBars) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             if (window == null && activity != null) {
@@ -999,8 +1001,12 @@ public class Utils {
 
     public static int getRandomHeaderColor(Context context) {
         TypedArray colors = context.getResources().obtainTypedArray(R.array.letter_tile_colors);
-        final int color = (int) (Math.random() * colors.length());
-        return colors.getColor(color, Color.BLACK);
+        try {
+            final int color = (int) (Math.random() * colors.length());
+            return colors.getColor(color, Color.BLACK);
+        } finally {
+            colors.recycle();
+        }
     }
 
     public static String readTextFile(Context context, @RawRes int resourceId) throws IOException {

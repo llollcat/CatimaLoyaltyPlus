@@ -18,9 +18,10 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class ImportExportActivityTest {
 
+    @Suppress("DEPRECATION")
     private fun registerIntentHandler(handler: String) {
         // Add something that will 'handle' the given intent type
-        val packageManager = RuntimeEnvironment.application.packageManager
+        val packageManager = RuntimeEnvironment.getApplication().packageManager
 
         val info = ResolveInfo().apply {
             isDefault = true
@@ -73,7 +74,7 @@ class ImportExportActivityTest {
         registerIntentHandler(Intent.ACTION_PICK)
         registerIntentHandler(Intent.ACTION_GET_CONTENT)
 
-        val activity = Robolectric.setupActivity(ImportExportActivity::class.java)
+        val activity = Robolectric.buildActivity(ImportExportActivity::class.java).setup().get()
 
         checkVisibility(
             activity, View.VISIBLE, R.id.dividerImportFilesystem,

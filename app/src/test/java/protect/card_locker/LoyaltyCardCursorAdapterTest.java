@@ -40,7 +40,7 @@ public class LoyaltyCardCursorAdapterTest {
     public void setUp() {
         ShadowLog.stream = System.out;
 
-        activity = Robolectric.setupActivity(MainActivity.class);
+        activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         mDatabase = TestHelpers.getEmptyDb(activity).getWritableDatabase();
         settings = PreferenceManager.getDefaultSharedPreferences(activity);
     }

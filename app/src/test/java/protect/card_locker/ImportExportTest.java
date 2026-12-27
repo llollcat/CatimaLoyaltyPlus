@@ -64,7 +64,7 @@ public class ImportExportTest {
     public void setUp() {
         ShadowLog.stream = System.out;
 
-        activity = Robolectric.setupActivity(MainActivity.class);
+        activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         mDatabase = TestHelpers.getEmptyDb(activity).getWritableDatabase();
     }
 

@@ -1,6 +1,7 @@
 package protect.card_locker.cardview;
 
 import android.content.Context;
+import androidx.core.content.ContextCompat;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.view.View;
@@ -60,7 +61,7 @@ final class LoyaltyCardMainImageRenderer {
         if (imageType == LoyaltyCardImageType.BARCODE) {
             barcodeRenderTarget.setBackgroundColor(Color.WHITE);
             mainCardView.setCardBackgroundColor(Color.WHITE);
-            mainImageDescription.setTextColor(context.getResources().getColor(R.color.md_theme_light_onSurfaceVariant));
+            mainImageDescription.setTextColor(ContextCompat.getColor(context, R.color.md_theme_light_onSurfaceVariant));
 
             if (waitForResize) {
                 redrawBarcodeAfterResize(

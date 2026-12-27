@@ -10,7 +10,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
-import android.util.DisplayMetrics
 import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
@@ -265,11 +264,11 @@ class ScanActivity : CatimaAppCompatActivity() {
         capture.onDestroy()
     }
 
-    override fun onSaveInstanceState(savedInstanceState: Bundle) {
-        super.onSaveInstanceState(savedInstanceState)
-        capture.onSaveInstanceState(savedInstanceState)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        capture.onSaveInstanceState(outState)
 
-        savedInstanceState.putBoolean(STATE_SCANNER_ACTIVE, mScannerActive)
+        outState.putBoolean(STATE_SCANNER_ACTIVE, mScannerActive)
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
@@ -547,9 +546,7 @@ class ScanActivity : CatimaAppCompatActivity() {
     }
 
     private fun scaleScreen() {
-        val displayMetrics = DisplayMetrics()
-        windowManager.defaultDisplay.getMetrics(displayMetrics)
-        val screenHeight: Int = displayMetrics.heightPixels
+        val screenHeight: Int = resources.displayMetrics.heightPixels
         val mediumSizePx: Float = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
             MEDIUM_SCALE_FACTOR_DIP.toFloat(),

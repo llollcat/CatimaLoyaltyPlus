@@ -38,7 +38,7 @@ public class ShortcutHelperTest {
 
     @Before
     public void setUp() {
-        mActivity = Robolectric.setupActivity(MainActivity.class);
+        mActivity = Robolectric.buildActivity(MainActivity.class).setup().get();
         mDatabase = TestHelpers.getEmptyDb(mActivity).getWritableDatabase();
 
         long now = System.currentTimeMillis();

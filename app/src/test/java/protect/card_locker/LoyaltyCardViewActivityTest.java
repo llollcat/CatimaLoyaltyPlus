@@ -136,9 +136,10 @@ public class LoyaltyCardViewActivityTest {
     /**
      * Register a handler in the package manager for a image capture intent
      */
+    @SuppressWarnings("deprecation")
     private void registerMediaStoreIntentHandler() {
         // Add something that will 'handle' the media capture intent
-        PackageManager packageManager = RuntimeEnvironment.application.getPackageManager();
+        PackageManager packageManager = RuntimeEnvironment.getApplication().getPackageManager();
 
         ResolveInfo info = new ResolveInfo();
         info.isDefault = true;
@@ -1462,6 +1463,7 @@ public class LoyaltyCardViewActivityTest {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     public void checkNoBarcodeFullscreenWorkflow() {
         final Context context = ApplicationProvider.getApplicationContext();
         SQLiteDatabase database = getWritableEmptyDatabase(context);
