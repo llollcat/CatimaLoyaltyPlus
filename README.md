@@ -1,6 +1,6 @@
 # Catima Plus
 
-[Оригинальный README Catima](https://github.com/CatimaLoyalty/Android/blob/main/README.md)
+[Оригинальный README Catima](https://github.com/CatimaLoyalty/Android/blob/main/docs/README.md)
 
 Catima Plus — форк Catima с дополнительными типами карточек и настройками.
 
