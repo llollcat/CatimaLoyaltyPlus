@@ -161,7 +161,6 @@
     <string name="and_data_usage">og bruk av data</string>
     <string name="rate_this_app">Vurder dette programmet</string>
     <string name="on_google_play">på Google Play</string>
-    <string name="report_error">Rapporter feil</string>
     <string name="credits">Bidragsytere</string>
     <string name="exportPassword">Sett et passord for å beskytte eksporten din (valgfritt)</string>
     <string name="exportPasswordHint">Skriv inn passord</string>
@@ -327,11 +326,6 @@
     <string name="cardWithNumber">Kort <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kort <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Ikke roter enheten, ellers blir handlingen avbrutt</string>
-    <string name="acra_catima_has_crashed">Beklager, men <xliff:g id="app_name">%s</xliff:g> har krasjet. Hjelp oss med å løse problemet ved å sende en feilrapport.</string>
-    <string name="acra_explain_crash">Beskriv gjerne hva du gjorde da feilen oppstod:</string>
-    <string name="acra_crash_email_subject">Krasjrapport for <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Spør om å sende krasjrapporter</string>
-    <string name="pref_enable_acra_summary">Når dette er slått på, blir du spurt om å rapportere krasj. Krasjrapporter sendes aldri automatisk.</string>
     <string name="copy_value">Kopier verdi</string>
     <string name="copied_to_clipboard">Kopiert til utklippstavlen</string>
     <string name="nothing_to_copy">Fant ingen verdi</string>

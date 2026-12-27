@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -38,17 +40,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 import protect.card_locker.databinding.TypedCardEditActivityBinding;
+import protect.card_locker.shared.ForegroundColorHelper;
 
 public class CardPhotoHelper {
     private static final String TAG = "CardPhotoHelper";
     private static final String TEMP_CAMERA_IMAGE_NAME = "card_photo_camera.jpg";
     private static final String TEMP_CROP_IMAGE_NAME = "card_photo_crop.png";
     private static final String STATE_PENDING_TYPE = "cardPhotoPendingType";
+    private static final String STATE_SELECTED_ICON = "cardPhotoSelectedIcon";
 
     private final ComponentActivity activity;
     private final TypedCardEditActivityBinding binding;
     private final Runnable selectColorAction;
     private final int thumbnailPlaceholderPadding;
+    private final CardKind cardKind;
+    private @Nullable final LoyaltyCard existingCard;
 
     private final ActivityResultLauncher<Uri> cameraLauncher;
     private final ActivityResultLauncher<Intent> galleryLauncher;
@@ -63,14 +69,19 @@ public class CardPhotoHelper {
     private boolean frontChanged;
     private boolean backChanged;
     private @Nullable ImageLocationType pendingType;
+    private @Nullable String selectedIcon;
 
     public CardPhotoHelper(ComponentActivity activity, TypedCardEditActivityBinding binding,
-                           @Nullable LoyaltyCard existingCard, Runnable selectColorAction) {
+                           @Nullable LoyaltyCard existingCard, CardKind cardKind,
+                           Runnable selectColorAction) {
         this.activity = activity;
         this.binding = binding;
         this.selectColorAction = selectColorAction;
+        this.cardKind = cardKind;
+        this.existingCard = existingCard;
         this.thumbnailPlaceholderPadding = binding.thumbnail.getPaddingLeft();
         if (existingCard != null) {
+            selectedIcon = existingCard.icon;
             thumbnail = existingCard.getImageThumbnail(activity);
             front = existingCard.getImageFront(activity);
             back = existingCard.getImageBack(activity);
@@ -148,6 +159,12 @@ public class CardPhotoHelper {
                 v -> showImageOptions(ImageLocationType.front));
         binding.photoEditor.backImageHolder.setOnClickListener(
                 v -> showImageOptions(ImageLocationType.back));
+        binding.storeNameEdit.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                updatePreview(ImageLocationType.icon, thumbnail);
+            }
+        });
         updatePreview(ImageLocationType.icon, thumbnail);
         updatePreview(ImageLocationType.front, front);
         updatePreview(ImageLocationType.back, back);
@@ -165,12 +182,24 @@ public class CardPhotoHelper {
                 pendingType = null;
             }
         }
+        if (savedInstanceState.containsKey(STATE_SELECTED_ICON)) {
+            selectedIcon = savedInstanceState.getString(STATE_SELECTED_ICON);
+            updatePreview(ImageLocationType.icon, thumbnail);
+        }
     }
 
     public void onSaveInstanceState(Bundle outState) {
         if (pendingType != null) {
             outState.putString(STATE_PENDING_TYPE, pendingType.name());
         }
+        if (selectedIcon != null) {
+            outState.putString(STATE_SELECTED_ICON, selectedIcon);
+        }
+    }
+
+    @Nullable
+    public String getIcon() {
+        return selectedIcon;
     }
 
     private void showImageOptions(ImageLocationType type) {
@@ -179,6 +208,25 @@ public class CardPhotoHelper {
         if (type == ImageLocationType.icon) {
             labels.add(activity.getString(R.string.selectColor));
             actions.add(selectColorAction);
+            labels.add(activity.getString(R.string.choose_icon));
+            actions.add(() -> {
+                int headerColor = binding.thumbnailHolder.getCardBackgroundColor().getDefaultColor();
+                CardIconPicker.show(activity, selectedIcon, headerColor, iconId -> {
+                    selectedIcon = iconId;
+                    thumbnail = null;
+                    thumbnailChanged = true;
+                    updatePreview(ImageLocationType.icon, null);
+                });
+            });
+            if (selectedIcon != null || thumbnail != null) {
+                labels.add(activity.getString(R.string.icon_letter));
+                actions.add(() -> {
+                    selectedIcon = null;
+                    thumbnail = null;
+                    thumbnailChanged = true;
+                    updatePreview(ImageLocationType.icon, null);
+                });
+            }
         } else if (imageFor(type) != null) {
             labels.add(activity.getString(R.string.removeImage));
             actions.add(() -> setImage(type, null));
@@ -384,6 +432,9 @@ public class CardPhotoHelper {
             back = bitmap;
             backChanged = true;
         } else {
+            if (bitmap != null) {
+                selectedIcon = null;
+            }
             thumbnail = bitmap;
             thumbnailChanged = true;
         }
@@ -399,18 +450,59 @@ public class CardPhotoHelper {
         } else {
             view = binding.thumbnail;
         }
+        if (type == ImageLocationType.icon) {
+            updateIconPreview(view, bitmap);
+            return;
+        }
         if (bitmap != null) {
-            if (type == ImageLocationType.icon) {
-                view.setPadding(0, 0, 0, 0);
-                view.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            }
             view.setImageBitmap(bitmap);
         } else {
-            if (type == ImageLocationType.icon) {
+            view.setImageResource(R.drawable.ic_camera_white);
+        }
+    }
+
+    private void updateIconPreview(ImageView view, @Nullable Bitmap bitmap) {
+        int headerColor = binding.thumbnailHolder.getCardBackgroundColor().getDefaultColor();
+        int foreground = ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE;
+        Drawable template = CardTemplates.getDrawable(activity, selectedIcon, foreground);
+        if (template != null) {
+            view.setPadding(thumbnailPlaceholderPadding, thumbnailPlaceholderPadding,
+                    thumbnailPlaceholderPadding, thumbnailPlaceholderPadding);
+            view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            view.setImageDrawable(template);
+            return;
+        }
+        if (bitmap != null) {
+            view.setPadding(0, 0, 0, 0);
+            view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            view.setImageBitmap(bitmap);
+            return;
+        }
+        if (cardKind == CardKind.APP && existingCard != null) {
+            Bitmap appIcon = CardIconLoader.getCachedIcon(activity, existingCard);
+            if (appIcon != null) {
                 view.setPadding(thumbnailPlaceholderPadding, thumbnailPlaceholderPadding,
                         thumbnailPlaceholderPadding, thumbnailPlaceholderPadding);
                 view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                view.setImageBitmap(appIcon);
+                return;
             }
+            CardIconLoader.requestIcon(activity, existingCard, loaded -> {
+                if (loaded != null && !activity.isFinishing()) {
+                    updatePreview(ImageLocationType.icon, thumbnail);
+                }
+            });
+        }
+        LetterBitmap letter = Utils.generateIcon(activity,
+                binding.storeNameEdit.getText().toString().trim(), headerColor);
+        if (letter != null) {
+            view.setPadding(0, 0, 0, 0);
+            view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            view.setImageBitmap(letter.getLetterTile());
+        } else {
+            view.setPadding(thumbnailPlaceholderPadding, thumbnailPlaceholderPadding,
+                    thumbnailPlaceholderPadding, thumbnailPlaceholderPadding);
+            view.setScaleType(ImageView.ScaleType.FIT_CENTER);
             view.setImageResource(R.drawable.ic_camera_white);
         }
     }

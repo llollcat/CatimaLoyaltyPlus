@@ -35,15 +35,6 @@
             app:singleLineTitle="false"
             app:useSimpleSummaryProvider="true" />
 
-        <SwitchPreferenceCompat
-            android:widgetLayout="@layout/preference_material_switch"
-            android:defaultValue="true"
-            android:key="acra.enable"
-            android:title="@string/pref_enable_acra"
-            android:summary="@string/pref_enable_acra_summary"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false"/>
-
         <Preference
             android:key="@string/settings_key_floating_icon"
             android:title="@string/settings_floating_icon"
@@ -90,6 +81,16 @@
             android:title="@string/settings_use_volume_keys_navigation"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
+
+        <ListPreference
+            android:defaultValue="100"
+            android:entries="@array/app_brightness_value_strings"
+            android:entryValues="@array/app_brightness_values"
+            android:key="@string/settings_key_app_brightness"
+            android:title="@string/settings_app_brightness"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false"
+            app:useSimpleSummaryProvider="true" />
 
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preference_material_switch"

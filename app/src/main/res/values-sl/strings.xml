@@ -92,7 +92,6 @@
     <string name="license">Licence</string>
     <string name="on_github">na GitHubu</string>
     <string name="rate_this_app">Oceni aplikacijo</string>
-    <string name="report_error">Prijavi napako</string>
     <string name="on_google_play">v Trgovini Google Play</string>
     <string name="and_data_usage">in uporaba podatkov</string>
     <string name="source_repository">Izvorna koda</string>
@@ -299,11 +298,6 @@
     <string name="cardWithNumber">Kartica <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kartica <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Naprave ne obračaj, saj bo to prekinilo postopek</string>
-    <string name="acra_catima_has_crashed">Žal nam je, vendar se je aplikacija <xliff:g id="app_name">%s</xliff:g> sesula. Pomagaj nam odpraviti to težavo tako, da nam pošlješ poročilo o napaki.</string>
-    <string name="acra_explain_crash">Če je mogoče, dodaj več podrobnosti o tem, kaj si tukaj počel/a:</string>
-    <string name="acra_crash_email_subject">Poročilo o sesutju aplikacije <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Prosi za pošiljanje poročila o sesutju</string>
-    <string name="pref_enable_acra_summary">Ko je ta možnost omogočena, boš ob pojavu sesutja pozvan, da prijaviš napako. Poročilo o sesutju se nikoli ne pošilja samodejno.</string>
     <string name="copy_value">Kopiraj vrednost</string>
     <string name="copied_to_clipboard">Kopirano v odložišče</string>
     <string name="nothing_to_copy">Nobena vrednost ni najdena</string>

@@ -1,16 +1,21 @@
 package me.hackerchick.catima.wear.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,6 +34,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import me.hackerchick.catima.wear.R
 import me.hackerchick.catima.wear.SyncStatus
 import me.hackerchick.catima.wear.WearCard
+import me.hackerchick.catima.wear.templateDrawableRes
 import protect.card_locker.shared.ForegroundColorHelper
 
 @Composable
@@ -80,6 +86,12 @@ fun CardListScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         items(cards, key = { it.id }) { card ->
+                            val contentColor = if (card.headerColor != null) {
+                                if (ForegroundColorHelper.needsDarkForeground(card.headerColor)) Color.Black else Color.White
+                            } else {
+                                Color.White
+                            }
+                            val iconRes = templateDrawableRes(card.icon)
                             Button(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -87,19 +99,29 @@ fun CardListScreen(
                                     .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
                                 transformation = SurfaceTransformation(transformationSpec),
                                 label = {
-                                    Text(
-                                        text = card.store,
-                                        maxLines = 1,
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (iconRes != null) {
+                                            Image(
+                                                painter = painterResource(iconRes),
+                                                contentDescription = null,
+                                                colorFilter = ColorFilter.tint(contentColor),
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                        Text(
+                                            text = card.store,
+                                            maxLines = 1,
+                                        )
+                                    }
                                 },
                                 onClick = { onCardClick(card) },
                                 colors = if (card.headerColor != null) {
                                     ButtonDefaults.buttonColors(
                                         containerColor = Color(card.headerColor),
-                                        contentColor = if (ForegroundColorHelper.needsDarkForeground(
-                                                card.headerColor
-                                            )
-                                        ) Color.Black else Color.White
+                                        contentColor = contentColor,
                                     )
                                 } else {
                                     ButtonDefaults.buttonColors()

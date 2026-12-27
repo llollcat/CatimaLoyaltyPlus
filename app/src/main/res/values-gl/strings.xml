@@ -167,7 +167,6 @@
     <string name="and_data_usage">e uso de datos</string>
     <string name="rate_this_app">Valora esta app</string>
     <string name="on_google_play">en Google Play</string>
-    <string name="report_error">Informar de fallo</string>
     <string name="translate_platform">en Weblate</string>
     <string name="shortcutSelectCard">Elixe unha tarxeta</string>
     <string name="options">Opcións</string>
@@ -293,11 +292,6 @@
     <string name="cardWithNumber">Tarxeta <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Tarxeta <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Por favor non rotes o dispositivo, porque isto cancelará a acción</string>
-    <string name="acra_catima_has_crashed">Lamentámolo, pero <xliff:g id="app_name">%s</xliff:g> fallou. Axúdanos a resolver a incidencia enviando un informe co erro.</string>
-    <string name="acra_explain_crash">Se é posible engade algún detalle máis como o que estabas a facer:</string>
-    <string name="acra_crash_email_subject">Informe do fallo de <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Solicitar informar sobre os fallos</string>
-    <string name="pref_enable_acra_summary">Se está activo, váiseche pedir informar sobre os fallos cando acontezan. Os informes nunca se envían automaticamente.</string>
     <string name="copy_value">Copiar valor</string>
     <string name="copied_to_clipboard">Copiado ao portapapeis</string>
     <string name="nothing_to_copy">Non hai ningún valor</string>

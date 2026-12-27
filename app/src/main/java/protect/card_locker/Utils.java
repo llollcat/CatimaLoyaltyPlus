@@ -14,6 +14,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
 import android.graphics.Matrix;
+import android.graphics.drawable.Drawable;
 import android.graphics.pdf.PdfRenderer;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraManager;
@@ -32,6 +33,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -49,6 +51,8 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.core.widget.TextViewCompat;
 import androidx.exifinterface.media.ExifInterface;
 import androidx.palette.graphics.Palette;
+
+import protect.card_locker.preferences.Settings;
 
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -95,7 +99,6 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import protect.card_locker.preferences.Settings;
 import protect.card_locker.shared.ForegroundColorHelper;
 
 public class Utils {
@@ -737,8 +740,14 @@ public class Utils {
         }
 
         FileOutputStream out = context.openFileOutput(fileName, Context.MODE_PRIVATE);
-
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        try {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        } finally {
+            try {
+                out.close();
+            } catch (IOException ignored) {
+            }
+        }
     }
 
     static public void saveCardImage(Context context, Bitmap bitmap, int loyaltyCardId, ImageLocationType type) throws FileNotFoundException {
@@ -1047,17 +1056,31 @@ public class Utils {
      */
     public static int setIconOrTextWithBackground(Context context, LoyaltyCard loyaltyCard, Bitmap icon, ImageView backgroundOrIcon, TextView textWhenNoImage, int columnCount) {
         int headerColor = getHeaderColor(context, loyaltyCard);
-        backgroundOrIcon.setImageBitmap(icon);
+        String requestTag = loyaltyCard.kind == CardKind.APP
+                ? loyaltyCard.id + "|" + (loyaltyCard.icon == null ? "" : loyaltyCard.icon) + "|" + (icon == null ? "0" : "1")
+                : null;
+        backgroundOrIcon.setTag(R.id.card_icon_request, requestTag);
 
-        if (icon != null) {
+        Drawable template = CardTemplates.getDrawable(context, loyaltyCard.icon);
+        Bitmap appIcon = template == null && icon == null
+                ? CardIconLoader.getCachedIcon(context, loyaltyCard) : null;
+        if (template != null) {
+            applyCardTemplateIcon(context, loyaltyCard, backgroundOrIcon, textWhenNoImage, template, headerColor);
+        } else if (icon != null) {
             // Use header colour to decide if this image will need a white or black background
+            backgroundOrIcon.setPadding(0, 0, 0, 0);
+            backgroundOrIcon.setImageBitmap(icon);
             backgroundOrIcon.setBackgroundColor(ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE);
 
             // Ensure correct cropping style
             backgroundOrIcon.setScaleType(Utils.getRecommendedScaleTypeForThumbnailImage(icon));
 
             textWhenNoImage.setVisibility(View.GONE);
+        } else if (appIcon != null) {
+            applyCardAppIcon(context, backgroundOrIcon, textWhenNoImage, appIcon, headerColor);
         } else {
+            backgroundOrIcon.setImageBitmap(null);
+            backgroundOrIcon.setPadding(0, 0, 0, 0);
             // Use header colour as background colour
             backgroundOrIcon.setBackgroundColor(headerColor);
 
@@ -1084,7 +1107,41 @@ public class Utils {
             textWhenNoImage.setTextColor(ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE);
         }
 
+        if (loyaltyCard.kind == CardKind.APP && appIcon == null && template == null && icon == null) {
+            CardIconLoader.requestIcon(context, loyaltyCard, bitmap -> {
+                Object currentTag = backgroundOrIcon.getTag(R.id.card_icon_request);
+                if (requestTag != null && requestTag.equals(currentTag)) {
+                    int color = getHeaderColor(context, loyaltyCard);
+                    applyCardAppIcon(context, backgroundOrIcon, textWhenNoImage, bitmap, color);
+                }
+            });
+        }
+
         return headerColor;
+    }
+
+    private static void applyCardAppIcon(Context context, ImageView backgroundOrIcon, TextView textWhenNoImage, Bitmap bitmap, int headerColor) {
+        int padding = iconPadding(context);
+        backgroundOrIcon.setPadding(padding, padding, padding, padding);
+        backgroundOrIcon.setImageBitmap(bitmap);
+        backgroundOrIcon.setBackgroundColor(headerColor);
+        backgroundOrIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        textWhenNoImage.setVisibility(View.GONE);
+    }
+
+    private static void applyCardTemplateIcon(Context context, LoyaltyCard loyaltyCard, ImageView backgroundOrIcon, TextView textWhenNoImage, Drawable template, int headerColor) {
+        int foreground = ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE;
+        Drawable tinted = CardTemplates.getDrawable(context, loyaltyCard.icon, foreground);
+        int padding = iconPadding(context);
+        backgroundOrIcon.setPadding(padding, padding, padding, padding);
+        backgroundOrIcon.setImageDrawable(tinted != null ? tinted : template);
+        backgroundOrIcon.setBackgroundColor(headerColor);
+        backgroundOrIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        textWhenNoImage.setVisibility(View.GONE);
+    }
+
+    private static int iconPadding(Context context) {
+        return Math.round(12 * context.getResources().getDisplayMetrics().density);
     }
 
     public static int getHeaderColor(Context context, LoyaltyCard loyaltyCard) {
@@ -1147,6 +1204,49 @@ public class Utils {
         } catch (CameraAccessException e) {
             return false;
         }
+    }
+
+    public static void applyMaxBrightness(Activity activity) {
+        Window window = activity.getWindow();
+        if (window == null) {
+            return;
+        }
+        WindowManager.LayoutParams attributes = window.getAttributes();
+        attributes.screenBrightness = getMaxBrightnessOverride(activity);
+        window.setAttributes(attributes);
+    }
+
+    public static float getMaxBrightnessOverride(Context context) {
+        Settings settings = new Settings(context);
+        if (!settings.useMaxBrightnessDisplayingBarcode()) {
+            return WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        }
+        float targetBrightness = settings.getAppBrightness();
+        if (targetBrightness == WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE) {
+            return WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        }
+        if (getSystemBrightness(context) >= targetBrightness) {
+            return WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        }
+        return targetBrightness;
+    }
+
+    private static float getSystemBrightness(Context context) {
+        try {
+            int brightness = android.provider.Settings.System.getInt(
+                    context.getContentResolver(),
+                    android.provider.Settings.System.SCREEN_BRIGHTNESS,
+                    -1);
+            if (brightness >= 0) {
+                return Math.min(1f, brightness / 255f);
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return 0f;
+    }
+
+    public static void applyScreenBrightness(Activity activity) {
+        applyMaxBrightness(activity);
     }
 
     public static void applyWindowInsets(View root) {

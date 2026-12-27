@@ -99,7 +99,6 @@
     <string name="selectColor">Atlasīt krāsu</string>
     <string name="sort_by_name">Nosaukums</string>
     <string name="on_google_play">pakalpojumā Google Play</string>
-    <string name="report_error">Ziņot par kļūdu</string>
     <plurals name="balancePoints">
         <item quantity="zero"><xliff:g>%s</xliff:g> punkti</item>
         <item quantity="one"><xliff:g>%s</xliff:g> punkts</item>
@@ -294,11 +293,6 @@
     <string name="cardWithNumber">Karte <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Karte <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Lūgums nepagriezt ierīci, jo tas atcels darbību</string>
-    <string name="acra_catima_has_crashed">Mēs atvainojamies, bet <xliff:g id="app_name">%s</xliff:g> avarēja. Lūgums palīdzēt mums novērst šo nepilnību, nosūtot mums ziņojumu par kļūdu.</string>
-    <string name="acra_explain_crash">Ja iespējams, lūgums pievienot vairāk informācijas, par to, ko darīji:</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> avārijas ziņojums</string>
-    <string name="pref_enable_acra">Vaicāt, lai nosūtītu ziņojumus par avārijām</string>
-    <string name="pref_enable_acra_summary">Kad iespējots, tiks vaicāts ziņot par avāriju, kad tā notiek. Ziņojumi par avārijām nekad netiks automātiski nosūtīti.</string>
     <string name="copy_value">Ievietot vērtību starpliktuvē</string>
     <string name="copied_to_clipboard">Ievietots starpliktuvē</string>
     <string name="nothing_to_copy">Nav atrasta vērtība</string>

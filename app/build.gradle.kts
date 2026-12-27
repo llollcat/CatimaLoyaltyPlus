@@ -31,7 +31,6 @@ android {
 
         buildConfigField("boolean", "showDonate", "true")
         buildConfigField("boolean", "showRateOnGooglePlay", "false")
-        buildConfigField("boolean", "useAcraCrashReporter", "true")
     }
 
     buildTypes {
@@ -58,22 +57,6 @@ android {
         create("foss") {
             dimension = "type"
             isDefault = true
-        }
-        create("fdroidLegacy") {
-            dimension = "type"
-            versionNameSuffix = " (F-Droid)"
-            versionCode = defaultConfig.versionCode!! - 1
-        }
-        create("gplay") {
-            dimension = "type"
-            versionNameSuffix = " (Google)"
-
-            // Google doesn't allow donation links
-            buildConfigField("boolean", "showDonate", "false")
-            buildConfigField("boolean", "showRateOnGooglePlay", "true")
-
-            // Google Play already sends crashes to the Google Play Console
-            buildConfigField("boolean", "useAcraCrashReporter", "false")
         }
     }
 
@@ -172,9 +155,6 @@ dependencies {
     implementation(libs.org.apache.commons.commons.csv)
     implementation(libs.com.jaredrummler.colorpicker)
     implementation(libs.net.lingala.zip4j.zip4j)
-
-    // Crash reporting
-    implementation(libs.bundles.acra)
 
     // Testing
     testImplementation(libs.androidx.test.core)

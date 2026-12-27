@@ -68,7 +68,6 @@
     <string name="cameraPermissionDeniedTitle">Couldn\'t access the camera</string>
     <string name="noCameraPermissionDirectToSystemSetting">To scan barcodes, Catima will need access to your camera. Tap here to change your permission settings.</string>
     <string name="exportOptionExplanation">The data will be written to a location of your choice</string>
-    <string name="csvBackupWarning">CSV backup includes only barcode cards. WEB, API, and APP cards are not exported.</string>
     <string name="share_only_barcode_cards">Only barcode cards can be shared.</string>
     <string name="card_type_not_supported_yet">This card type is not supported here yet.</string>
     <string name="add_app_card">Add application</string>
@@ -192,8 +191,6 @@
     <string name="web_reset_auth_confirm_title">Reset authorization?</string>
     <string name="web_reset_auth_confirm_message">Cookies and site storage for the card website will be cleared.</string>
     <string name="loading_apps">Loading applications…</string>
-    <string name="web_export_login">Export login</string>
-    <string name="web_import_login">Import login</string>
     <string name="web_auth_limitations">Only the current origin is included. IndexedDB and iframes are not included. SSO domains are not included. Cookie attributes are lost, and HttpOnly cookies may not be exported. Session cookies do not restore their lifetime.</string>
     <string name="web_password">Password (min. 8 characters)</string>
     <string name="web_password_repeat">Repeat password</string>
@@ -313,6 +310,22 @@
     <string name="sort_by_most_recently_used">Most recently used</string>
     <string name="sort_by_valid_from">Valid from</string>
     <string name="sort_by_expiry">Expiry</string>
+    <string name="sort_by_manual">Manual</string>
+    <string name="sort_manual_hint">Long-press and drag a card to change its order</string>
+    <string name="choose_icon">Choose icon</string>
+    <string name="icon_letter">Letter</string>
+    <string name="choose_icon_title">Choose icon</string>
+    <string name="card_template_coffee">Coffee</string>
+    <string name="card_template_shopping_cart">Shopping</string>
+    <string name="card_template_gift">Gift</string>
+    <string name="card_template_restaurant">Restaurant</string>
+    <string name="card_template_fuel">Fuel</string>
+    <string name="card_template_fitness">Fitness</string>
+    <string name="card_template_flight">Flight</string>
+    <string name="card_template_movie">Movie</string>
+    <string name="card_template_hotel">Hotel</string>
+    <string name="card_template_pharmacy">Pharmacy</string>
+    <string name="card_template_card">Card</string>
     <!-- \"Reversed order\" is also OK. This is an option in the card sorting list -->
     <string name="reverse">…in reversed order</string>
     <string name="sort_by">Sort by</string>
@@ -326,7 +339,6 @@
     <string name="and_data_usage">and data usage</string>
     <string name="rate_this_app">Rate this app</string>
     <string name="on_google_play">on Google Play</string>
-    <string name="report_error">Report error</string>
     <string name="translate_platform">on Weblate</string>
     <string name="shortcutSelectCard">Select a card</string>
     <string name="options">Options</string>
@@ -465,11 +477,6 @@
     <string name="cardWithNumber">Card <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Card <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Please do not rotate the device, as this will cancel the action</string>
-    <string name="acra_catima_has_crashed">We\'re sorry, but <xliff:g id="app_name">%s</xliff:g> has crashed. Please help us fix this issue by sending us an error report.</string>
-    <string name="acra_explain_crash">If possible, please add more details on what you were doing here:</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> crash report</string>
-    <string name="pref_enable_acra">Ask to send crash reports</string>
-    <string name="pref_enable_acra_summary">When enabled, you will be asked to report a crash when it happens. Crash reports are never sent automatically.</string>
     <string name="copy_value">Copy value</string>
     <string name="copied_to_clipboard">Copied to clipboard</string>
     <string name="nothing_to_copy">No value found</string>
@@ -514,7 +521,9 @@
     <string name="web_favicon_prompt_message">Use the icon fetched from this site for the card?</string>
     <string name="web_favicon_use">Use icon</string>
     <string name="web_favicon_skip">Skip</string>
-    <string name="web_export_login_choose">Choose WEB card to export login</string>
-    <string name="web_import_login_choose">Choose WEB card to import login</string>
-    <string name="web_auth_no_web_cards">No WEB cards found</string>
+    <string name="exportCard">Export card</string>
+    <string name="settings_app_brightness">Increase screen brightness</string>
+    <string name="settings_app_brightness_system">System default</string>
+    <string name="settings_key_app_brightness" translatable="false">pref_app_brightness</string>
+    <string name="settings_key_app_brightness_system" translatable="false">system</string>
 </resources>

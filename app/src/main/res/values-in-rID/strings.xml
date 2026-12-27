@@ -46,7 +46,6 @@
     <string name="setBarcodeId">Tentukan nilai barcode</string>
     <string name="photos">Foto</string>
     <string name="setFrontImage">Atur gambar bagian depan</string>
-    <string name="report_error">Laporkan kesalahan</string>
     <string name="rate_this_app">Beri nilai pada aplikasi ini</string>
     <string name="sort_by_expiry">Masa berlaku</string>
     <string name="sort_by_most_recently_used">Yang paling baru digunakan</string>
@@ -282,11 +281,6 @@
     <string name="cardWithNumber">Kartu <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kartu <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Jangan memutar perangkat, karena hal ini akan membatalkan tindakan</string>
-    <string name="acra_catima_has_crashed">Kami mohon maaf, tetapi <xliff:g id="app_name">%s</xliff:g> telah mengalami crash. Tolong bantu kami memperbaiki masalah ini dengan mengirimkan laporan kesalahan kepada kami.</string>
-    <string name="acra_explain_crash">Jika memungkinkan, tolong tambahkan detail lebih lanjut tentang apa yang Anda lakukan di sini:</string>
-    <string name="acra_crash_email_subject">Laporan crash <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Minta untuk mengirimkan laporan crash</string>
-    <string name="pref_enable_acra_summary">Ketika diaktifkan, Anda akan diminta untuk melaporkan crash saat terjadi. Laporan crash tidak pernah dikirim secara otomatis.</string>
     <string name="copy_value">Salin nilai</string>
     <string name="copied_to_clipboard">Disalin ke papan klip</string>
     <string name="nothing_to_copy">Tidak ditemukan nilai</string>

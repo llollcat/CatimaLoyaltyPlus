@@ -158,7 +158,6 @@
     <string name="version_history">历史版本</string>
     <string name="rate_this_app">给这个应用评分</string>
     <string name="on_google_play">在Google Play上</string>
-    <string name="report_error">报告错误</string>
     <string name="shortcutSelectCard">选择一张卡片</string>
     <string name="group_name_already_in_use">组名已在使用中</string>
     <string name="group_name_is_empty">组名不可为空</string>
@@ -282,11 +281,6 @@
     <string name="cardWithNumber"><xliff:g>%d</xliff:g> 卡</string>
     <string name="cardWithNumberAndLocale">卡 <xliff:g>%d</xliff:g> （<xliff:g>%s</xliff:g>）</string>
     <string name="pleaseDoNotRotateTheDevice">请不要旋转设备，这样做会取消操作</string>
-    <string name="acra_catima_has_crashed">抱歉，但 <xliff:g id="app_name">%s</xliff:g>崩溃了。请发送错误报告帮助修复这个问题。</string>
-    <string name="acra_explain_crash">如有可能，请添加崩溃发生时你在进行什么操作的更多细节：</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> 崩溃报告</string>
-    <string name="pref_enable_acra">请求发送崩溃报告</string>
-    <string name="pref_enable_acra_summary">开启后，会在发生崩溃时请求报告崩溃。应用永远不会自动发送崩溃报告。</string>
     <string name="copy_value">复制值</string>
     <string name="copied_to_clipboard">已复制到剪贴板</string>
     <string name="nothing_to_copy">没找到值</string>

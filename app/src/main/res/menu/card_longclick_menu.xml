@@ -41,6 +41,12 @@
         app:showAsAction="never"/>
 
     <item
+        android:id="@+id/action_export_card"
+        android:title="@string/exportCard"
+        android:titleCondensed="@string/exportCard"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_duplicate"
         android:title="@string/duplicateCard"
         android:titleCondensed="@string/duplicateCard"

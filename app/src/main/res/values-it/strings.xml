@@ -167,7 +167,6 @@
     <string name="help_translate_this_app">Aiuta a tradurre questa app</string>
     <string name="and_data_usage">e utilizzo dei dati</string>
     <string name="rate_this_app">Valuta questa applicazione</string>
-    <string name="report_error">Segnala un errore</string>
     <string name="editGroup">Modifica del gruppo: <xliff:g>%s</xliff:g></string>
     <string name="group_name_is_empty">Il nome del gruppo non deve essere vuoto</string>
     <string name="noGiftCardsGroup">Crea alcune carte e poi assegnale al gruppo qui</string>
@@ -293,12 +292,7 @@
     <string name="card_list_widget_empty">Dopo aver aggiunto alcune carte fedeltà in Catima, queste appariranno qui. Se hai delle carte, assicurati che non siano tutte archiviate.</string>
     <string name="cardWithNumber">Carta <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Carta <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> rapporto sull\'incidente</string>
     <string name="pleaseDoNotRotateTheDevice">Si prega di non ruotare il dispositivo, perché così si annullerà l\'azione</string>
-    <string name="acra_catima_has_crashed">Siamo spiacenti, ma <xliff:g id="app_name">%s</xliff:g> si è interrotta. Aiutaci a risolvere questo problema inviandoci un resoconto dell\'errore.</string>
-    <string name="acra_explain_crash">Se possibile, si prega di aggiungere ulteriori dettagli su quello che si stava facendo:</string>
-    <string name="pref_enable_acra">Chiedi di inviare resoconti di interruzioni anomale</string>
-    <string name="pref_enable_acra_summary">Quando attivo, ti verrà chiesto di inviare un resoconto dell\'interruzione quando avviene. I resoconti non sono mai inviati automaticamente.</string>
     <string name="copy_value">Copia valore</string>
     <string name="copied_to_clipboard">Copiato negli appunti</string>
     <string name="nothing_to_copy">Nessun valore trovato</string>

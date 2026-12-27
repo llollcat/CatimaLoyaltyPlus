@@ -209,10 +209,23 @@ class ListWidget : AppWidgetProvider() {
             val headerColor = Utils.getHeaderColor(context, loyaltyCard)
             val foreground = if (ForegroundColorHelper.needsDarkForeground(headerColor)) Color.BLACK else Color.WHITE
             setInt(R.id.item_container_foreground, "setBackgroundColor", headerColor)
-            val icon = tryMakeBitmapFit(loyaltyCard.getImageThumbnail(context), maxBitmapSize)
+            val templateIcon = CardIconRenderer.renderTemplateBitmap(context, loyaltyCard, 512)
+            val photoIcon = loyaltyCard.getImageThumbnail(context)
+            val appIcon = if (templateIcon == null && photoIcon == null) {
+                CardIconLoader.getCachedIcon(context, loyaltyCard)
+            } else {
+                null
+            }
+            if (loyaltyCard.kind == CardKind.APP && appIcon == null && templateIcon == null && photoIcon == null && !CardIconLoader.isKnownMissing(loyaltyCard)) {
+                CardIconLoader.requestIcon(context, loyaltyCard, { updateAll(context) })
+            }
+            val sourceIcon = templateIcon ?: photoIcon ?: appIcon
+            val icon = tryMakeBitmapFit(sourceIcon, maxBitmapSize)
             // FIXME: The icon flow causes a crash up to Android 12L, so force anything below 33 down this path
             if (icon != null && Build.VERSION.SDK_INT >= 32) {
-                setInt(R.id.item_container_foreground, "setBackgroundColor", foreground)
+                if (appIcon == null && templateIcon == null) {
+                    setInt(R.id.item_container_foreground, "setBackgroundColor", foreground)
+                }
                 setImageViewIcon(R.id.item_image, Icon.createWithBitmap(icon))
                 setViewVisibility(R.id.item_text, View.INVISIBLE)
                 setViewVisibility(R.id.item_image, View.VISIBLE)

@@ -13,6 +13,7 @@ data class WearCard(
     val note: String?,
     val validFrom: Long?,
     val expiry: Long?,
+    val icon: String?,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -21,6 +22,7 @@ data class WearCard(
         put("barcodeId", barcodeId ?: JSONObject.NULL)
         put("barcodeType", barcodeType ?: JSONObject.NULL)
         put("headerColor", headerColor ?: JSONObject.NULL)
+        put("icon", icon ?: JSONObject.NULL)
         put("note", note ?: JSONObject.NULL)
         put("validFrom", validFrom ?: JSONObject.NULL)
         put("expiry", expiry ?: JSONObject.NULL)
@@ -34,6 +36,7 @@ data class WearCard(
             barcodeId = if (json.isNull("barcodeId")) null else json.optString("barcodeId").takeIf { it.isNotEmpty() },
             barcodeType = if (json.isNull("barcodeType")) null else json.optString("barcodeType").takeIf { it.isNotEmpty() },
             headerColor = if (json.isNull("headerColor")) null else json.getInt("headerColor"),
+            icon = if (json.isNull("icon")) null else json.optString("icon").takeIf { it.isNotEmpty() },
             note = if (json.isNull("note")) null else json.optString("note").takeIf { it.isNotEmpty() },
             validFrom = if (json.isNull("validFrom")) null else json.optLong("validFrom").takeIf { it > 0 },
             expiry = if (json.isNull("expiry")) null else json.optLong("expiry").takeIf { it > 0 },

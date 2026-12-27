@@ -38,14 +38,6 @@
                 android:layout_gravity="center"
                 android:text="@string/importExportHelp"/>
 
-            <TextView
-                android:id="@+id/csvBackupWarning"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textSize="@dimen/text_size_medium"
-                android:visibility="gone"
-                android:text="@string/csvBackupWarning"/>
 
             <View
                 android:id="@+id/dividerExport"
@@ -77,12 +69,6 @@
                 android:layout_marginTop="8dp"
                 android:text="@string/exportName" />
 
-            <Button
-                android:id="@+id/exportWebLoginButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/web_export_login" />
 
             <View
                 android:id="@+id/dividerImportFilesystem"
@@ -114,12 +100,6 @@
                 android:layout_marginTop="8dp"
                 android:text="@string/importOptionFilesystemButton" />
 
-            <Button
-                android:id="@+id/importWebLoginButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/web_import_login" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

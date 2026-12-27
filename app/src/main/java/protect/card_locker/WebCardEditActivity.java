@@ -20,6 +20,7 @@ import java.util.List;
 
 import protect.card_locker.databinding.WebCardEditActivityBinding;
 import protect.card_locker.webauth.WebAuthSnapshot;
+import protect.card_locker.webauth.WebAuthStore;
 
 public class WebCardEditActivity extends TypedCardEditActivity {
     public static final String RESULT_RESET_AUTH = "resetAuth";
@@ -214,6 +215,7 @@ public class WebCardEditActivity extends TypedCardEditActivity {
             }
             cookieManager.flush();
             WebStorage.getInstance().deleteOrigin(origin);
+            WebAuthStore.delete(this, existingCard.id);
             resetAuthRequested = true;
             setEditResult();
             Toast.makeText(this, R.string.web_auth_reset, Toast.LENGTH_SHORT).show();

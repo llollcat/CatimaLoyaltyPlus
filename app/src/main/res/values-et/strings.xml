@@ -131,7 +131,6 @@
     <string name="options">Valikud</string>
     <string name="rate_this_app">Hinda seda rakendust</string>
     <string name="on_google_play">Google Play rakendustepoes</string>
-    <string name="report_error">Teata vigadest</string>
     <string name="translate_platform">tõlkerakenduses Weblate</string>
     <string name="shortcutSelectCard">Vali kaart</string>
     <string name="starred">Tähekesega märgitud</string>
@@ -288,11 +287,6 @@
     <string name="cardWithNumber">Kaart: <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kaart: <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Palun ära pööra nutiseadet - see katkestab tegevuse</string>
-    <string name="acra_catima_has_crashed">Vabandus, aga <xliff:g id="app_name">%s</xliff:g> on kokku jooksnud. Kui saadad meile veakirjelduse, siis aitad seda viga parandada.</string>
-    <string name="acra_explain_crash">Kui vähegi võimalik, siis palun kirjelda, mida sa antud hetkel tegid:</string>
-    <string name="acra_crash_email_subject">Kokkujooksmise aruanne: <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Küsi luba kokkujooksmiste aruannete saatmiseks</string>
-    <string name="pref_enable_acra_summary">Kui eelistus on kasutusel, siis rakendus küsib sinult luba veateate saatmiseks. Seda ei tehta iialgi automaatselt.</string>
     <string name="copy_value">Kopeeri väärtus</string>
     <string name="copied_to_clipboard">Kopeeritud lõikelauale</string>
     <string name="nothing_to_copy">Ühtegi väärtust ei leidu</string>

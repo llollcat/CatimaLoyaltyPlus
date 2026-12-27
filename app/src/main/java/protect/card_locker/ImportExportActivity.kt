@@ -62,9 +62,6 @@ class ImportExportActivity : CatimaAppCompatActivity() {
         setTitle(R.string.importExport)
         setContentView(binding.root)
         Utils.applyWindowInsets(binding.root)
-        val dbHelper = DBHelper(this)
-        binding.csvBackupWarning.visibility = if (DBHelper.hasNonCodeCards(dbHelper.readableDatabase)) View.VISIBLE else View.GONE
-        dbHelper.close()
         val toolbar: Toolbar = binding.toolbar
         setSupportActionBar(toolbar)
         enableToolbarBackButton()
@@ -168,53 +165,9 @@ class ImportExportActivity : CatimaAppCompatActivity() {
         val importFilesystem: Button = binding.importOptionFilesystemButton
         importFilesystem.setOnClickListener { chooseImportType(null) }
 
-        binding.exportWebLoginButton.setOnClickListener { chooseWebCardForLogin(true) }
-        binding.importWebLoginButton.setOnClickListener { chooseWebCardForLogin(false) }
-
         // FIXME: The importer/exporter is currently quite broken
         // To prevent the screen from turning off during import/export and some devices killing Catima as it's no longer foregrounded, force the screen to stay on here
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    }
-
-    private fun chooseWebCardForLogin(export: Boolean) {
-        val dbHelper = DBHelper(this)
-        val cards = ArrayList<LoyaltyCard>()
-        try {
-            val database = dbHelper.readableDatabase
-            val cardCursor = DBHelper.getLoyaltyCardCursor(database, CardKind.WEB)
-            try {
-                while (cardCursor.moveToNext()) {
-                    cards.add(LoyaltyCard.fromCursor(this, cardCursor))
-                }
-            } finally {
-                cardCursor.close()
-            }
-        } finally {
-            dbHelper.close()
-        }
-        if (cards.isEmpty()) {
-            Toast.makeText(this, R.string.web_auth_no_web_cards, Toast.LENGTH_LONG).show()
-            return
-        }
-        val labels = cards.map { it.store }.toTypedArray()
-        MaterialAlertDialogBuilder(this)
-            .setTitle(
-                if (export) R.string.web_export_login_choose
-                else R.string.web_import_login_choose
-            )
-            .setItems(labels) { _, which ->
-                val card = cards[which]
-                startActivity(Intent(this, WebCardActivity::class.java).apply {
-                    putExtra(WebCardActivity.BUNDLE_ID, card.id)
-                    putExtra(
-                        if (export) WebCardActivity.EXTRA_AUTO_EXPORT_LOGIN
-                        else WebCardActivity.EXTRA_AUTO_IMPORT_LOGIN,
-                        true
-                    )
-                })
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     private fun openFileForImport(uri: Uri, password: CharArray?) {

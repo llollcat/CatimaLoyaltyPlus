@@ -41,6 +41,8 @@ public class LoyaltyCard {
     public int zoomLevelWidth;
     public int archiveStatus;
     public CardKind kind = CardKind.CODE;
+    @Nullable
+    public String icon;
 
 
     @Nullable
@@ -73,6 +75,7 @@ public class LoyaltyCard {
     public static final String BUNDLE_LOYALTY_CARD_ZOOM_LEVEL = "loyaltyCardZoomLevel";
     public static final String BUNDLE_LOYALTY_CARD_ZOOM_LEVEL_WIDTH = "loyaltyCardZoomLevelWidth";
     public static final String BUNDLE_LOYALTY_CARD_ARCHIVE_STATUS = "loyaltyCardArchiveStatus";
+    public static final String BUNDLE_LOYALTY_CARD_ICON = "loyaltyCardIcon";
     public static final String BUNDLE_LOYALTY_CARD_IMAGE_THUMBNAIL = "loyaltyCardImageThumbnail";
     public static final String BUNDLE_LOYALTY_CARD_IMAGE_FRONT = "loyaltyCardImageFront";
     public static final String BUNDLE_LOYALTY_CARD_IMAGE_BACK = "loyaltyCardImageBack";
@@ -102,6 +105,7 @@ public class LoyaltyCard {
         setZoomLevel(100);
         setZoomLevelWidth(100);
         setArchiveStatus(0);
+        setIcon(null);
         setImageThumbnail(null, null);
         setImageFront(null, null);
         setImageBack(null, null);
@@ -295,6 +299,10 @@ public class LoyaltyCard {
         this.archiveStatus = archiveStatus;
     }
 
+    public void setIcon(@Nullable String icon) {
+        this.icon = icon;
+    }
+
     public void setImageThumbnail(@Nullable Bitmap imageThumbnail, @Nullable String imageThumbnailPath) {
         if (imageThumbnail != null && imageThumbnailPath != null) {
             throw new IllegalArgumentException("Cannot set both thumbnail and path");
@@ -426,6 +434,9 @@ public class LoyaltyCard {
         } else if (requireFull) {
             throw new IllegalArgumentException("Missing key " + BUNDLE_LOYALTY_CARD_ARCHIVE_STATUS);
         }
+        if (bundle.containsKey(BUNDLE_LOYALTY_CARD_ICON)) {
+            setIcon(bundle.getString(BUNDLE_LOYALTY_CARD_ICON));
+        }
         if (bundle.containsKey(BUNDLE_LOYALTY_CARD_IMAGE_THUMBNAIL)) {
             setImageThumbnail(null, bundle.getString(BUNDLE_LOYALTY_CARD_IMAGE_THUMBNAIL));
         } else if (requireFull) {
@@ -498,6 +509,9 @@ public class LoyaltyCard {
         }
         if (!exportIsLimited || exportLimit.contains(BUNDLE_LOYALTY_CARD_ARCHIVE_STATUS)) {
             bundle.putInt(BUNDLE_LOYALTY_CARD_ARCHIVE_STATUS, archiveStatus);
+        }
+        if (!exportIsLimited || exportLimit.contains(BUNDLE_LOYALTY_CARD_ICON)) {
+            bundle.putString(BUNDLE_LOYALTY_CARD_ICON, icon);
         }
         // There is an (undocumented) size limit to bundles of around 2MB(?), when going over it you will experience a random crash
         // So, instead of storing the bitmaps directly, we write the bitmap to a temp file and store the path
@@ -576,6 +590,9 @@ public class LoyaltyCard {
         // kind
         int kindColumn = cursor.getColumnIndex(DBHelper.LoyaltyCardDbIds.KIND);
         CardKind kind = kindColumn >= 0 && !cursor.isNull(kindColumn) ? CardKind.fromDb(cursor.getInt(kindColumn)) : CardKind.CODE;
+        // icon
+        int iconColumn = cursor.getColumnIndex(DBHelper.LoyaltyCardDbIds.ICON);
+        String icon = iconColumn >= 0 && !cursor.isNull(iconColumn) ? cursor.getString(iconColumn) : null;
 
         LoyaltyCard loyaltyCard = new LoyaltyCard(
                 id,
@@ -603,6 +620,7 @@ public class LoyaltyCard {
                 Utils.getCardImageFileName(id, ImageLocationType.back)
         );
         loyaltyCard.kind = kind;
+        loyaltyCard.icon = icon;
         return loyaltyCard;
     }
 
@@ -622,6 +640,7 @@ public class LoyaltyCard {
                         b.barcodeType == null ? null : b.barcodeType.format()) && // nullable CatimaBarcode with no overridden .equals(), so we need to check .format()
                 a.barcodeEncoding.name().equals(b.barcodeEncoding.name()) && // non-nullable String
                 Utils.equals(a.headerColor, b.headerColor) && // nullable Integer
+                Utils.equals(a.icon, b.icon) && // nullable String
                 a.starStatus == b.starStatus && // non-nullable int
                 a.archiveStatus == b.archiveStatus && // non-nullable int
                 nullableBitmapsEqual(a.getImageThumbnail(context), b.getImageThumbnail(context)) && // nullable Bitmap
@@ -648,7 +667,7 @@ public class LoyaltyCard {
         return String.format(
                 "LoyaltyCard{%n  id=%s,%n  store=%s,%n  note=%s,%n  validFrom=%s,%n  expiry=%s,%n"
                         + "  balance=%s,%n  balanceType=%s,%n  cardId=%s,%n  barcodeId=%s,%n  barcodeType=%s,%n barcodeEncoding=%s,%n"
-                        + "  headerColor=%s,%n  starStatus=%s,%n  lastUsed=%s,%n  zoomLevel=%s,%n  zoomLevelWidth=%s,%n  archiveStatus=%s%n"
+                        + "  headerColor=%s,%n  starStatus=%s,%n  lastUsed=%s,%n  zoomLevel=%s,%n  zoomLevelWidth=%s,%n  archiveStatus=%s,%n  icon=%s%n"
                         + "  imageThumbnail=%s,%n  imageThumbnailPath=%s,%n  imageFront=%s,%n  imageFrontPath=%s,%n  imageBack=%s,%n  imageBackPath=%s,%n}",
                 this.id,
                 this.store,
@@ -667,6 +686,7 @@ public class LoyaltyCard {
                 this.zoomLevel,
                 this.zoomLevelWidth,
                 this.archiveStatus,
+                this.icon,
                 this.imageThumbnail,
                 this.imageThumbnailPath,
                 this.imageFront,

@@ -194,7 +194,6 @@
     <string name="and_data_usage">و مصرف داده</string>
     <string name="rate_this_app">به این برنامه امتیاز بده</string>
     <string name="on_google_play">تو گوگل پلی</string>
-    <string name="report_error">گزارش خطا</string>
     <string name="translate_platform">تو سایت</string>
     <string name="shortcutSelectCard">یه کارت انتخاب کن</string>
     <string name="options">گزینه‌ها</string>
@@ -284,11 +283,6 @@
     <string name="cardWithNumber">کارت <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">کارت <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">لطفاً دستگاه رو نچرخون، چون اینکار عملکرد رو لغو میکنه</string>
-    <string name="acra_catima_has_crashed">متاسفیم، اما <xliff:g id="app_name"> %s </xliff:g> از کار افتاده است. لطفاً با ارسال گزارش خطا، به ما در رفع این مشکل کمک کنید.</string>
-    <string name="acra_explain_crash">اگه امکانش هست، لطفاً جزئیات بیشتری از کاری که انجام میدادی رو اینجا اضافه کن:</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> گزارش مشکل</string>
-    <string name="pref_enable_acra">درخاست ارسال گزارش‌های خرابی</string>
-    <string name="pref_enable_acra_summary">وقتی فعال باشه، از شما خواسته می‌شه که در صورت بروز خرابی، اون رو گزارش بدی. گزارش‌های خرابی هرگز به طور خودکار ارسال نمیشن.</string>
     <string name="copy_value">مقدار کپی</string>
     <string name="copied_to_clipboard">کپی تو کیبورد</string>
     <string name="nothing_to_copy">ارزشی پیدا نشد</string>

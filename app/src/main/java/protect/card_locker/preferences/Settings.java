@@ -5,6 +5,7 @@ import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
+import android.view.WindowManager;
 
 import androidx.annotation.IntegerRes;
 import androidx.annotation.Nullable;
@@ -72,6 +73,17 @@ public class Settings {
 
     public boolean useMaxBrightnessDisplayingBarcode() {
         return getBoolean(R.string.settings_key_display_barcode_max_brightness, true);
+    }
+
+    public float getAppBrightness() {
+        String value = getString(R.string.settings_key_app_brightness, "100");
+        try {
+            int percent = Math.max(10, Math.min(100, Integer.parseInt(value)));
+            return percent / 100f;
+        } catch (NumberFormatException e) {
+            // Legacy "system" value and invalid values fall back to full boost.
+            return 1f;
+        }
     }
 
     public boolean getKeepScreenOn() {

@@ -144,7 +144,6 @@
     <string name="and_data_usage">i korišćenje podataka</string>
     <string name="rate_this_app">Oceni aplikaciju</string>
     <string name="on_google_play">na Google Play prodavnici</string>
-    <string name="report_error">Prijavi grešku</string>
     <string name="shortcutSelectCard">Odaberi karticu</string>
     <string name="options">Opcije</string>
     <string name="starred">Označeni zvezdicom</string>
@@ -294,11 +293,6 @@
     <string name="cardWithNumber">Kartica <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kartica <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Molimo ne rotiraj uređaj, jer će to poništiti radnju</string>
-    <string name="acra_catima_has_crashed">Nažalost, aplikacija <xliff:g id="app_name">%s</xliff:g> se neočekivano zaustavila. Molimo te da nam pomogneš u popravljanju ovog problema tako što ćeš nam poslati izveštaj o grešci.</string>
-    <string name="acra_explain_crash">Ukoliko je moguće, molimo te da dodaš još detalja o tome šta si radio ovde:</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> izveštaj o grešci</string>
-    <string name="pref_enable_acra">Pitaj za slanje izveštaja o grešci</string>
-    <string name="pref_enable_acra_summary">Kada je omogućeno, bićeš upitan da prijaviš grešku kada do nje dođe. Izveštaji o grešci nikada neće biti poslati automatski.</string>
     <string name="copy_value">Kopiraj vrednost</string>
     <string name="copied_to_clipboard">Kopiramo u privremenu memoriju</string>
     <string name="nothing_to_copy">Nije pronađena vrednost</string>

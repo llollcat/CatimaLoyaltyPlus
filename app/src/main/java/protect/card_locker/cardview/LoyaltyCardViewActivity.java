@@ -497,9 +497,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         WindowManager.LayoutParams attributes = window.getAttributes();
 
         // Brightening the screen improves scan reliability when the barcode is displayed on-device.
-        if (settings.useMaxBrightnessDisplayingBarcode()) {
-            attributes.screenBrightness = 1F;
-        }
+        attributes.screenBrightness = Utils.getMaxBrightnessOverride(this);
 
         // Extend screen timeout by 5 minutes
         // This ensures the screen stays on for at least 5 minutes (to be precise: 5 minutes + user configured screen timeout)

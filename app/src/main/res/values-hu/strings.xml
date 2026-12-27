@@ -151,7 +151,6 @@
     <string name="license">Licenc</string>
     <string name="source_repository">Forráskódtároló</string>
     <string name="on_github">a GitHubon</string>
-    <string name="report_error">Hiba jelentése</string>
     <string name="shortcutSelectCard">Válasszon egy kártyát</string>
     <string name="options">Beállítások</string>
     <string name="starred">Csillagozva</string>
@@ -290,11 +289,6 @@
     <string name="cardWithNumber"><xliff:g>%d</xliff:g> kártya</string>
     <string name="cardWithNumberAndLocale"><xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>) kártya</string>
     <string name="pleaseDoNotRotateTheDevice">Ne forgassa el az eszközt, mert az megszakítja a műveletet</string>
-    <string name="acra_catima_has_crashed">Sajnos a <xliff:g id="app_name">%s</xliff:g> összeomlott. Segítsen a hiba megoldásában azzal, hogy küld nekünk egy jelentést.</string>
-    <string name="acra_explain_crash">Ha lehetséges, adja meg, hogy éppen milyen műveletet végzett:</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> összeomlási jelentés</string>
-    <string name="pref_enable_acra">Rákérdezés az összeomlási jelentések elküldésére</string>
-    <string name="pref_enable_acra_summary">Ha be van kapcsolva, akkor mindig rákérdez az összeomlási jelentés elküldésére. A jelentések sosem kerülnek küldésre automatikusan.</string>
     <string name="copy_value">Érték másolása</string>
     <string name="copied_to_clipboard">Vágólapra másolva</string>
     <string name="nothing_to_copy">Nem található érték</string>

@@ -13,5 +13,6 @@ public enum LoyaltyCardField {
     barcodeType,
     headerColor,
     starStatus,
-    archiveStatus
+    archiveStatus,
+    icon
 }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="card_template_ids">
+        <item>template:coffee</item>
+        <item>template:shopping_cart</item>
+        <item>template:gift</item>
+        <item>template:restaurant</item>
+        <item>template:fuel</item>
+        <item>template:fitness</item>
+        <item>template:flight</item>
+        <item>template:movie</item>
+        <item>template:hotel</item>
+        <item>template:pharmacy</item>
+        <item>template:card</item>
+    </string-array>
+
+    <string-array name="card_template_names">
+        <item>@string/card_template_coffee</item>
+        <item>@string/card_template_shopping_cart</item>
+        <item>@string/card_template_gift</item>
+        <item>@string/card_template_restaurant</item>
+        <item>@string/card_template_fuel</item>
+        <item>@string/card_template_fitness</item>
+        <item>@string/card_template_flight</item>
+        <item>@string/card_template_movie</item>
+        <item>@string/card_template_hotel</item>
+        <item>@string/card_template_pharmacy</item>
+        <item>@string/card_template_card</item>
+    </string-array>
+</resources>

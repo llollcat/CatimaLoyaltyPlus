@@ -165,7 +165,6 @@
     <string name="on_google_play">pe Google Play</string>
     <string name="turn_flashlight_off">Opriți lanterna</string>
     <string name="show_note">Afișați notița</string>
-    <string name="report_error">Raportați o eroare</string>
     <string name="switchToBackImage">Comutați către imaginea din spate</string>
     <string name="reverse">...în ordine inversă</string>
     <string name="app_contributors">Făcut posibil de: <xliff:g id="app_contributors">%s</xliff:g></string>
@@ -296,11 +295,6 @@
     <string name="cardWithNumber">Card <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Card <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Vă rog să nu rotiți dispozitivul, deoarece acest lucru va anula acțiunea</string>
-    <string name="acra_catima_has_crashed">Ne cerem scuze, dar <xliff:g id="app_name">%s</xliff:g> s-a oprit. Vă rog să ne ajutați să rezolvăm problema, trimițându-ne un raport de eroare.</string>
-    <string name="acra_explain_crash">Dacă este posibil, vă rog să adăugați mai multe detalii despre ce ați făcut aici:</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> raport de crash</string>
-    <string name="pref_enable_acra">Cere să trimiți rapoarte de crash</string>
-    <string name="pref_enable_acra_summary">Când este activat, veți fi întrebat să raportați crash-ul când se întâmpla. Raporturile de crash nu sunt niciodata trimise automat.</string>
     <string name="copy_value">Copiază valoarea</string>
     <string name="copied_to_clipboard">Copiat în clipboard</string>
     <string name="nothing_to_copy">Nicio valoare găsită</string>

@@ -12,6 +12,32 @@
         <item>@string/settings_dark_theme</item>
     </string-array>
 
+    <string-array name="app_brightness_values">
+        <item>10</item>
+        <item>20</item>
+        <item>30</item>
+        <item>40</item>
+        <item>50</item>
+        <item>60</item>
+        <item>70</item>
+        <item>80</item>
+        <item>90</item>
+        <item>100</item>
+    </string-array>
+
+    <string-array name="app_brightness_value_strings">
+        <item>10%</item>
+        <item>20%</item>
+        <item>30%</item>
+        <item>40%</item>
+        <item>50%</item>
+        <item>60%</item>
+        <item>70%</item>
+        <item>80%</item>
+        <item>90%</item>
+        <item>100%</item>
+    </string-array>
+
     <string-array name="column_count_portrait_values">
         <item>@string/settings_key_automatic_column_count</item>
         <item>1</item>
@@ -119,12 +145,11 @@
     </string-array>
 
     <array name="letter_tile_colors">
-        <item>#f16364</item>
-        <item>#f58559</item>
-        <item>#f9a43e</item>
-        <item>#67bf74</item>
-        <item>#59a2be</item>
-        <item>#2093cd</item>
-        <item>#ad62a7</item>
+        <item>@color/md_theme_light_primary</item>
+        <item>@color/md_theme_light_primaryContainer</item>
+        <item>@color/md_theme_light_secondary</item>
+        <item>@color/md_theme_light_secondaryContainer</item>
+        <item>@color/md_theme_light_tertiary</item>
+        <item>@color/md_theme_light_tertiaryContainer</item>
     </array>
 </resources>

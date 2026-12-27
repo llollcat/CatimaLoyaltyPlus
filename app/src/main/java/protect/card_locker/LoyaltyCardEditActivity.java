@@ -938,6 +938,9 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
     protected void setCardImage(ImageLocationType imageLocationType, ImageView imageView, Bitmap bitmap, boolean applyFallback) {
         if (imageLocationType == ImageLocationType.icon) {
+            if (bitmap != null) {
+                viewModel.getLoyaltyCard().setIcon(null);
+            }
             viewModel.getLoyaltyCard().setImageThumbnail(bitmap, null);
         } else if (imageLocationType == ImageLocationType.front) {
             viewModel.getLoyaltyCard().setImageFront(bitmap, null);
@@ -1242,6 +1245,26 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
                     dialog.show(getSupportFragmentManager(), "color-picker-dialog");
                     return null;
                 });
+
+                cardOptions.put(getString(R.string.choose_icon), () -> {
+                    LoyaltyCard loyaltyCard = viewModel.getLoyaltyCard();
+                    int headerColor = Utils.getHeaderColor(LoyaltyCardEditActivity.this, loyaltyCard);
+                    CardIconPicker.show(LoyaltyCardEditActivity.this, loyaltyCard.icon, headerColor, iconId -> {
+                        loyaltyCard.setIcon(iconId);
+                        setThumbnailImage(null);
+                        viewModel.setHasChanged(true);
+                    });
+                    return null;
+                });
+
+                if (viewModel.getLoyaltyCard().icon != null || currentImage != null) {
+                    cardOptions.put(getString(R.string.icon_letter), () -> {
+                        viewModel.getLoyaltyCard().setIcon(null);
+                        setThumbnailImage(null);
+                        viewModel.setHasChanged(true);
+                        return null;
+                    });
+                }
             }
 
             cardOptions.put(getString(R.string.takePhoto), () -> {
@@ -1521,9 +1544,9 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         // This makes the DBHelper set it to the current date
         // So that new and edited card are always on top when sorting by recently used
         if (viewModel.getUpdateLoyaltyCard()) {
-            DBHelper.updateLoyaltyCard(mDatabase, this, viewModel.getLoyaltyCardId(), viewModel.getLoyaltyCard().store, viewModel.getLoyaltyCard().note, viewModel.getLoyaltyCard().validFrom, viewModel.getLoyaltyCard().expiry, viewModel.getLoyaltyCard().balance, viewModel.getLoyaltyCard().balanceType, viewModel.getLoyaltyCard().cardId, viewModel.getLoyaltyCard().barcodeId, viewModel.getLoyaltyCard().barcodeType, viewModel.getLoyaltyCard().barcodeEncoding, viewModel.getLoyaltyCard().headerColor, viewModel.getLoyaltyCard().starStatus, null, viewModel.getLoyaltyCard().archiveStatus);
+            DBHelper.updateLoyaltyCard(mDatabase, this, viewModel.getLoyaltyCardId(), viewModel.getLoyaltyCard().store, viewModel.getLoyaltyCard().note, viewModel.getLoyaltyCard().validFrom, viewModel.getLoyaltyCard().expiry, viewModel.getLoyaltyCard().balance, viewModel.getLoyaltyCard().balanceType, viewModel.getLoyaltyCard().cardId, viewModel.getLoyaltyCard().barcodeId, viewModel.getLoyaltyCard().barcodeType, viewModel.getLoyaltyCard().barcodeEncoding, viewModel.getLoyaltyCard().headerColor, viewModel.getLoyaltyCard().starStatus, null, viewModel.getLoyaltyCard().archiveStatus, viewModel.getLoyaltyCard().icon);
         } else {
-            viewModel.setLoyaltyCardId((int) DBHelper.insertLoyaltyCard(mDatabase, this, viewModel.getLoyaltyCard().store, viewModel.getLoyaltyCard().note, viewModel.getLoyaltyCard().validFrom, viewModel.getLoyaltyCard().expiry, viewModel.getLoyaltyCard().balance, viewModel.getLoyaltyCard().balanceType, viewModel.getLoyaltyCard().cardId, viewModel.getLoyaltyCard().barcodeId, viewModel.getLoyaltyCard().barcodeType, viewModel.getLoyaltyCard().barcodeEncoding, viewModel.getLoyaltyCard().headerColor, 0, null, 0));
+            viewModel.setLoyaltyCardId((int) DBHelper.insertLoyaltyCard(mDatabase, this, viewModel.getLoyaltyCard().store, viewModel.getLoyaltyCard().note, viewModel.getLoyaltyCard().validFrom, viewModel.getLoyaltyCard().expiry, viewModel.getLoyaltyCard().balance, viewModel.getLoyaltyCard().balanceType, viewModel.getLoyaltyCard().cardId, viewModel.getLoyaltyCard().barcodeId, viewModel.getLoyaltyCard().barcodeType, viewModel.getLoyaltyCard().barcodeEncoding, viewModel.getLoyaltyCard().headerColor, 0, null, 0, viewModel.getLoyaltyCard().icon));
         }
 
         try {
@@ -1677,14 +1700,22 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         }
 
         if (viewModel.getLoyaltyCard().getImageThumbnail(this) == null) {
-            thumbnail.setBackgroundColor(headerColor);
-
-            LetterBitmap letterBitmap = Utils.generateIcon(this, store, headerColor);
-
-            if (letterBitmap != null) {
-                thumbnail.setImageBitmap(letterBitmap.getLetterTile());
+            int foreground = ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE;
+            if (CardTemplates.getDrawable(this, viewModel.getLoyaltyCard().icon, foreground) != null) {
+                int size = thumbnail.getHeight() > 0
+                        ? thumbnail.getHeight()
+                        : getResources().getDimensionPixelSize(R.dimen.tileLetterImageSize);
+                thumbnail.setImageBitmap(CardIconRenderer.renderTemplateBitmap(this, viewModel.getLoyaltyCard(), size));
             } else {
-                thumbnail.setImageBitmap(null);
+                thumbnail.setBackgroundColor(headerColor);
+
+                LetterBitmap letterBitmap = Utils.generateIcon(this, store, headerColor);
+
+                if (letterBitmap != null) {
+                    thumbnail.setImageBitmap(letterBitmap.getLetterTile());
+                } else {
+                    thumbnail.setImageBitmap(null);
+                }
             }
         }
 

@@ -210,7 +210,6 @@
     <string name="errorReadingImage">لا يمكن قراءة الصورة</string>
     <string name="noBarcodeFound">لم يتم العثور على باركود</string>
     <string name="on_github">على GitHub</string>
-    <string name="report_error">الإبلاغ عن خطأ</string>
     <string name="sort_by_expiry">انقضاء</string>
     <string name="importLoyaltyCardKeychain">الاستيراد من Loyalty Card Keychain</string>
     <string name="importLoyaltyCardKeychainMessage">حدد تصديرك من سلسلة مفاتيح بطاقة الولاء للتصدير.\nانشئها من قائمة استيراد/تصدير في سلسلة مفاتيح بطاقة الولاء عبر ضغط زر تصدير.</string>
@@ -312,16 +311,11 @@
     <string name="cardWithNumberAndLocale">البطاقة <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="card_list_widget_empty">بعد أن تضيف بطاقات الولاء في كاتيما، ستظهر هنا. وإذا كنت تملك البطاقات، تأكد من عدم وجودهن جميعا في الأرشفة.</string>
     <string name="pleaseDoNotRotateTheDevice">نرجو منك عدم تدوير الجهاز، أو سيُلغى هذا الإجراء</string>
-    <string name="acra_catima_has_crashed">نأسف، لقد توقف <xliff:g id="app_name">%s</xliff:g>. ساعدنا في إصلاح هذه المشكلة من خلال إرسال تقرير للأخطاء.</string>
-    <string name="acra_explain_crash">بقدر الإمكان، نرجو منك أن تضيف مزيدا من المعلومات عمَّ كنت تفعل هنا:</string>
-    <string name="acra_crash_email_subject">تقرير الأخطاء لـ<xliff:g id="app_name">%s</xliff:g></string>
     <string name="copy_value">قيمة النسخ</string>
     <string name="copied_to_clipboard">تم النسخ إلى الحافظة</string>
     <string name="nothing_to_copy">لم يتم العثور على قيمة</string>
     <string name="barcodeEncoding">طريقة ترميز الرمز الشريطي \"الباركود\"</string>
     <string name="back">رجوع</string>
-    <string name="pref_enable_acra">إخطار بإرسال تقارير الأخطاء</string>
-    <string name="pref_enable_acra_summary">عند التفعيل, سيتم سؤالك للابلاغ بالاعطال عندما تحدث. لا ولن يتم الابلاغ بالاعطال تلفائيا.</string>
     <string name="settings_disable_nfc_while_viewing_card">وقف NFC</string>
     <string name="settings_disable_nfc_while_viewing_card_summary">وقف NFC لمنع NFC من العمل أثناء عرض بطاقة</string>
     <string name="nfc_blocked_while_viewing_card">NFC موقوف</string>

@@ -156,7 +156,6 @@
     <string name="sort_by_expiry">Expiration</string>
     <string name="sort_by_most_recently_used">Les plus récemment utilisées</string>
     <string name="sort_by_name">Nom</string>
-    <string name="report_error">Signaler une erreur</string>
     <string name="on_google_play">sur Google Play</string>
     <string name="rate_this_app">Notez cette appli</string>
     <string name="and_data_usage">utilisation des données</string>
@@ -294,11 +293,6 @@
     <string name="cardWithNumber">Carte <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Carte <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Merci de ne pas tourner l\'écran, car cela annulera l\'action</string>
-    <string name="acra_catima_has_crashed">Nous sommes désolé, <xliff:g id="app_name">%s</xliff:g> a planté. Merci de nous aider à corriger ce souci en nous envoyant un rapport d\'erreur.</string>
-    <string name="acra_explain_crash">Si possible, merci d\'ajouter plus de détails sur ce que vous étiez en train de faire :</string>
-    <string name="acra_crash_email_subject">Rapport de plantage de <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Demander pour envoyer des rapports de plantage</string>
-    <string name="pref_enable_acra_summary">Quand activé, il vous sera demandé d\'envoyer un rapport de plantage en cas de plantage. Les rapports de plantage ne sont jamais envoyés automatiquement.</string>
     <string name="copy_value">Copier la valeur</string>
     <string name="copied_to_clipboard">Copié dans le presse-papier</string>
     <string name="nothing_to_copy">Aucune valeur trouvée</string>

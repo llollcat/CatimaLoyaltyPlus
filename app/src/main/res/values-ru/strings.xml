@@ -157,6 +157,8 @@
     <string name="barcodeImageDescriptionWithType">Изображение штрих-кода <xliff:g>%s</xliff:g></string>
     <string name="sort_by_expiry">Срок действия</string>
     <string name="sort_by">Сортировать по</string>
+    <string name="sort_by_manual">Вручную</string>
+    <string name="sort_manual_hint">Зажмите карточку и перетащите её, чтобы изменить порядок</string>
     <string name="reverse">…в обратном порядке</string>
     <string name="sort_by_most_recently_used">Частота использования</string>
     <string name="sort_by_name">Название</string>
@@ -166,7 +168,6 @@
     <string name="on_github">на GitHub</string>
     <string name="rate_this_app">Оценить приложение</string>
     <string name="and_data_usage">и использование данных</string>
-    <string name="report_error">Отчёт об ошибке</string>
     <string name="on_google_play">в Google Play</string>
     <string name="source_repository">Исходный код</string>
     <string name="license">Лицензия</string>
@@ -300,11 +301,6 @@
     <string name="cardWithNumber">Карта <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Карта <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Не поворачивайте устройство, так как это отменит действие</string>
-    <string name="acra_catima_has_crashed">К сожалению, в <xliff:g id="app_name">%s</xliff:g> произошёл сбой. Помогите исправить проблему, отправив нам отчёт об ошибке.</string>
-    <string name="acra_explain_crash">Если возможно, добавьте больше информации о том, что произошло:</string>
-    <string name="acra_crash_email_subject">Отчёт об ошибке в <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Запрашивать отправку отчётов об ошибках</string>
-    <string name="pref_enable_acra_summary">Если включено, то в случае сбоя вам будет предложено отправить отчёт о нём. Отчёты никогда не отправляются автоматически.</string>
     <string name="copy_value">Скопировать значение</string>
     <string name="copied_to_clipboard">Скопировано в буфер обмена</string>
     <string name="nothing_to_copy">Значение не найдено</string>
@@ -364,7 +360,6 @@
     <string name="wear_bt_critical_error_channel_name">Критическая ошибка синхронизации Wear OS</string>
     <string name="android_blocked_startup">Android блокирует запуск службы Wear OS</string>
     <string name="view_more">Подробнее</string>
-    <string name="csvBackupWarning">Резервная копия CSV содержит только штрихкод-карты. Карты WEB, API и APP не экспортируются.</string>
     <string name="share_only_barcode_cards">Можно поделиться только картами со штрихкодом.</string>
     <string name="card_type_not_supported_yet">Этот тип карты здесь пока не поддерживается.</string>
     <string name="add_app_card">Добавить приложение</string>
@@ -410,8 +405,6 @@
     <string name="web_reset_auth_confirm_title">Сбросить авторизацию?</string>
     <string name="web_reset_auth_confirm_message">Cookie и хранилище сайта этой карты будут очищены.</string>
     <string name="loading_apps">Загрузка приложений…</string>
-    <string name="web_export_login">Экспортировать вход</string>
-    <string name="web_import_login">Импортировать вход</string>
     <string name="web_auth_limitations">Включён только текущий origin. IndexedDB и iframe не включены. Домены SSO не включены. Атрибуты cookie теряются, HttpOnly cookie могут не экспортироваться. Сессионные cookie не сохраняют срок жизни.</string>
     <string name="web_password">Пароль (не менее 8 символов)</string>
     <string name="web_password_repeat">Повторите пароль</string>
@@ -480,7 +473,9 @@
     <string name="web_favicon_prompt_message">Использовать иконку, полученную с этого сайта, для карты?</string>
     <string name="web_favicon_use">Использовать иконку</string>
     <string name="web_favicon_skip">Пропустить</string>
-    <string name="web_export_login_choose">Выберите веб-карту для экспорта входа</string>
-    <string name="web_import_login_choose">Выберите веб-карту для импорта входа</string>
-    <string name="web_auth_no_web_cards">Веб-карты не найдены</string>
+    <string name="exportCard">Экспортировать карту</string>
+    <string name="settings_app_brightness">Повышение яркости экрана</string>
+    <string name="settings_app_brightness_system">Как в системе</string>
+    <string name="settings_key_app_brightness" translatable="false">pref_app_brightness</string>
+    <string name="settings_key_app_brightness_system" translatable="false">system</string>
 </resources>

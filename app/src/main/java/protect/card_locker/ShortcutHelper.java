@@ -17,7 +17,6 @@ import androidx.core.graphics.drawable.IconCompat;
 import org.jetbrains.annotations.NotNull;
 import java.util.LinkedList;
 
-import protect.card_locker.cardview.LoyaltyCardViewActivity;
 import protect.card_locker.shared.ForegroundColorHelper;
 
 public class ShortcutHelper {
@@ -58,7 +57,7 @@ public class ShortcutHelper {
                 DBHelper.LoyaltyCardOrder.LastUsed,
                 DBHelper.LoyaltyCardOrderDirection.Ascending,
                 DBHelper.LoyaltyCardArchiveFilter.Unarchived,
-                CardKind.CODE
+                null
         )) {
             int rank = 0;
 
@@ -91,23 +90,41 @@ public class ShortcutHelper {
     }
 
     static ShortcutInfoCompat.Builder createShortcutBuilder(Context context, LoyaltyCard loyaltyCard) {
-        Intent intent = new Intent(context, LoyaltyCardViewActivity.class);
+        Intent intent = new Intent(context, MainActivity.class);
         intent.setAction(Intent.ACTION_MAIN);
         // Prevent instances of the view activity from piling up; if one exists let this
         // one replace it.
         intent.setFlags(intent.getFlags() | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        final Bundle bundle = new Bundle();
-        bundle.putInt(LoyaltyCardViewActivity.BUNDLE_ID, loyaltyCard.id);
-        intent.putExtras(bundle);
+        intent.putExtra(MainActivity.EXTRA_OPEN_CARD_ID, loyaltyCard.id);
 
-        Bitmap iconBitmap = loyaltyCard.getImageThumbnail(context);
+        int headerColor = Utils.getHeaderColor(context, loyaltyCard);
+        int paddingColor = ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE;
+        Bitmap iconBitmap = CardIconRenderer.renderTemplateBitmap(context, loyaltyCard,
+                CardIconRenderer.TEMPLATE_BITMAP_SIZE);
+        if (iconBitmap != null) {
+            iconBitmap = createAdaptiveBitmap(iconBitmap, headerColor);
+        }
         if (iconBitmap == null) {
-            iconBitmap = Utils.generateIcon(context, loyaltyCard, true).getLetterTile();
-        } else {
-            iconBitmap = createAdaptiveBitmap(iconBitmap, ForegroundColorHelper.Companion.needsDarkForeground(Utils.getHeaderColor(context, loyaltyCard)) ? Color.BLACK : Color.WHITE);
+            Bitmap photoBitmap = loyaltyCard.getImageThumbnail(context);
+            if (photoBitmap != null) {
+                iconBitmap = createAdaptiveBitmap(photoBitmap, paddingColor);
+            }
+        }
+        if (iconBitmap == null && loyaltyCard.kind == CardKind.APP) {
+            Bitmap appIcon = CardIconLoader.getCachedIcon(context, loyaltyCard);
+            if (appIcon != null) {
+                iconBitmap = createAdaptiveBitmap(appIcon, headerColor);
+            } else {
+                CardIconLoader.requestIcon(context, loyaltyCard,
+                        loaded -> ShortcutHelper.updateShortcuts(context));
+            }
+        }
+        if (iconBitmap == null) {
+            LetterBitmap letterBitmap = Utils.generateIcon(context, loyaltyCard, true);
+            iconBitmap = letterBitmap != null ? letterBitmap.getLetterTile() : null;
         }
 
-        IconCompat icon = IconCompat.createWithAdaptiveBitmap(iconBitmap);
+        IconCompat icon = iconBitmap != null ? IconCompat.createWithAdaptiveBitmap(iconBitmap) : null;
 
         return new ShortcutInfoCompat.Builder(context, Integer.toString(loyaltyCard.id))
                 .setShortLabel(loyaltyCard.store)

@@ -5,6 +5,8 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
 
+import androidx.annotation.Nullable;
+
 import net.lingala.zip4j.io.outputstream.ZipOutputStream;
 import net.lingala.zip4j.model.ZipParameters;
 import net.lingala.zip4j.model.enums.EncryptionMethod;
@@ -20,27 +22,47 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
+import protect.card_locker.ApiCardConfig;
+import protect.card_locker.AppCardConfig;
 import protect.card_locker.CardKind;
 import protect.card_locker.DBHelper;
 import protect.card_locker.Group;
 import protect.card_locker.ImageLocationType;
 import protect.card_locker.LoyaltyCard;
+import protect.card_locker.TypedCardStore;
 import protect.card_locker.Utils;
+import protect.card_locker.WebCardConfig;
+import protect.card_locker.api.ApiRequest;
+import protect.card_locker.api.ApiSecretStore;
+import protect.card_locker.webauth.WebAuthSnapshot;
+import protect.card_locker.webauth.WebAuthStore;
 
 /**
  * Class for exporting the database into CSV (Comma Separate Values)
  * format.
  */
 public class CatimaExporter implements Exporter {
+    @Nullable
+    private final Integer onlyCardId;
+
+    public CatimaExporter() {
+        this(null);
+    }
+
+    public CatimaExporter(@Nullable Integer onlyCardId) {
+        this.onlyCardId = onlyCardId;
+    }
+
     public void exportData(Context context, SQLiteDatabase database, OutputStream output, char[] password) throws IOException, InterruptedException {
-        // Necessary vars
         int readLen;
         byte[] readBuffer = new byte[InternalZipConstants.BUFF_SIZE];
 
-        // Create zip output stream
         ZipOutputStream zipOutputStream;
-
         if (password != null && password.length > 0) {
             zipOutputStream = new ZipOutputStream(output, password);
         } else {
@@ -52,38 +74,62 @@ public class CatimaExporter implements Exporter {
         OutputStreamWriter catimaOutputStreamWriter = new OutputStreamWriter(catimaOutputStream, StandardCharsets.UTF_8);
         writeCSV(context, database, catimaOutputStreamWriter);
 
-        // Add CSV to zip file
-        ZipParameters csvZipParameters = createZipParameters("catima.csv", password);
-        zipOutputStream.putNextEntry(csvZipParameters);
-        InputStream csvInputStream = new ByteArrayInputStream(catimaOutputStream.toByteArray());
-        while ((readLen = csvInputStream.read(readBuffer)) != -1) {
-            zipOutputStream.write(readBuffer, 0, readLen);
-        }
-        zipOutputStream.closeEntry();
+        writeEntry(zipOutputStream, "catima.csv", catimaOutputStream.toByteArray(), password, readBuffer);
 
-        // Loop over all cards again
-        Cursor cardCursor = DBHelper.getLoyaltyCardCursor(database, CardKind.CODE);
-        while (cardCursor.moveToNext()) {
-            // For each card
-            LoyaltyCard card = LoyaltyCard.fromCursor(context, cardCursor);
-
+        List<LoyaltyCard> cards = loadCards(context, database);
+        // Loop over all cards
+        for (LoyaltyCard card : cards) {
             // For each image
             for (ImageLocationType imageLocationType : ImageLocationType.values()) {
-                // If it exists, add to the .zip file
                 Bitmap image = card.getImageForImageLocationType(context, imageLocationType);
                 if (image != null) {
-                    ZipParameters imageZipParameters = createZipParameters(Utils.getCardImageFileName(card.id, imageLocationType), password);
-                    zipOutputStream.putNextEntry(imageZipParameters);
-                    InputStream imageInputStream = new ByteArrayInputStream(Utils.bitmapToByteArray(image));
-                    while ((readLen = imageInputStream.read(readBuffer)) != -1) {
-                        zipOutputStream.write(readBuffer, 0, readLen);
-                    }
-                    zipOutputStream.closeEntry();
+                    writeEntry(zipOutputStream, Utils.getCardImageFileName(card.id, imageLocationType),
+                            Utils.bitmapToByteArray(image), password, readBuffer);
+                }
+            }
+
+            WebAuthSnapshot snapshot = WebAuthStore.load(context, card.id);
+            if (snapshot != null) {
+                try {
+                    writeEntry(zipOutputStream, WebAuthStore.exportFileName(card.id),
+                            snapshot.toJsonBytes(), password, readBuffer);
+                } catch (Exception e) {
+                    throw new IOException("Could not export web authorization for card " + card.id, e);
                 }
             }
         }
 
         zipOutputStream.close();
+    }
+
+    private void writeEntry(ZipOutputStream zipOutputStream, String fileName, byte[] data,
+                            @Nullable char[] password, byte[] readBuffer) throws IOException {
+        ZipParameters parameters = createZipParameters(fileName, password);
+        zipOutputStream.putNextEntry(parameters);
+        try (InputStream input = new ByteArrayInputStream(data)) {
+            int readLen;
+            while ((readLen = input.read(readBuffer)) != -1) {
+                zipOutputStream.write(readBuffer, 0, readLen);
+            }
+        }
+        zipOutputStream.closeEntry();
+    }
+
+    private List<LoyaltyCard> loadCards(Context context, SQLiteDatabase database) {
+        List<LoyaltyCard> cards = new ArrayList<>();
+        if (onlyCardId != null) {
+            LoyaltyCard card = DBHelper.getLoyaltyCard(context, database, onlyCardId);
+            if (card != null) {
+                cards.add(card);
+            }
+            return cards;
+        }
+        try (Cursor cursor = DBHelper.getLoyaltyCardCursor(database)) {
+            while (cursor.moveToNext()) {
+                cards.add(LoyaltyCard.fromCursor(context, cursor));
+            }
+        }
+        return cards;
     }
 
     private ZipParameters createZipParameters(String fileName, char[] password) {
@@ -98,30 +144,40 @@ public class CatimaExporter implements Exporter {
 
     private void writeCSV(Context context, SQLiteDatabase database, OutputStreamWriter output) throws IOException, InterruptedException {
         CSVPrinter printer = new CSVPrinter(output, CSVFormat.RFC4180);
+        List<LoyaltyCard> cards = loadCards(context, database);
 
         // Print the version
-        printer.printRecord("2");
+        printer.printRecord("3");
 
         printer.println();
 
         // Print the header for groups
         printer.printRecord(DBHelper.LoyaltyCardDbGroups.ID);
 
-        Cursor groupCursor = DBHelper.getGroupCursor(database);
-
-        while (groupCursor.moveToNext()) {
-            Group group = Group.toGroup(groupCursor);
-
-            printer.printRecord(group._id);
-
-            if (Thread.currentThread().isInterrupted()) {
-                throw new InterruptedException();
+        Set<String> includedGroupIds = null;
+        if (onlyCardId != null) {
+            includedGroupIds = new HashSet<>();
+            for (LoyaltyCard card : cards) {
+                for (Group group : DBHelper.getLoyaltyCardGroups(database, card.id)) {
+                    includedGroupIds.add(group._id);
+                }
             }
         }
 
+        Cursor groupCursor = DBHelper.getGroupCursor(database);
+        while (groupCursor.moveToNext()) {
+            Group group = Group.toGroup(groupCursor);
+            if (includedGroupIds != null && !includedGroupIds.contains(group._id)) {
+                continue;
+            }
+            printer.printRecord(group._id);
+            if (Thread.currentThread().isInterrupted()) {
+                groupCursor.close();
+                throw new InterruptedException();
+            }
+        }
         groupCursor.close();
 
-        // Print an empty line
         printer.println();
 
         // Print the header for cards
@@ -139,13 +195,12 @@ public class CatimaExporter implements Exporter {
                 DBHelper.LoyaltyCardDbIds.HEADER_COLOR,
                 DBHelper.LoyaltyCardDbIds.STAR_STATUS,
                 DBHelper.LoyaltyCardDbIds.LAST_USED,
-                DBHelper.LoyaltyCardDbIds.ARCHIVE_STATUS);
+                DBHelper.LoyaltyCardDbIds.ARCHIVE_STATUS,
+                DBHelper.LoyaltyCardDbIds.KIND,
+                DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL,
+                DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH);
 
-        Cursor cardCursor = DBHelper.getLoyaltyCardCursor(database, CardKind.CODE);
-
-        while (cardCursor.moveToNext()) {
-            LoyaltyCard card = LoyaltyCard.fromCursor(context, cardCursor);
-
+        for (LoyaltyCard card : cards) {
             printer.printRecord(card.id,
                     card.store,
                     card.note,
@@ -160,37 +215,94 @@ public class CatimaExporter implements Exporter {
                     card.headerColor,
                     card.starStatus,
                     card.lastUsed,
-                    card.archiveStatus);
+                    card.archiveStatus,
+                    card.kind.name(),
+                    card.zoomLevel,
+                    card.zoomLevelWidth);
 
             if (Thread.currentThread().isInterrupted()) {
                 throw new InterruptedException();
             }
         }
 
-        cardCursor.close();
-
-        // Print an empty line
         printer.println();
 
         // Print the header for card group mappings
         printer.printRecord(DBHelper.LoyaltyCardDbIdsGroups.cardID,
                 DBHelper.LoyaltyCardDbIdsGroups.groupID);
 
-        Cursor cardCursor2 = DBHelper.getLoyaltyCardCursor(database, CardKind.CODE);
-
-        while (cardCursor2.moveToNext()) {
-            LoyaltyCard card = LoyaltyCard.fromCursor(context, cardCursor2);
-
+        for (LoyaltyCard card : cards) {
             for (Group group : DBHelper.getLoyaltyCardGroups(database, card.id)) {
                 printer.printRecord(card.id, group._id);
             }
-
             if (Thread.currentThread().isInterrupted()) {
                 throw new InterruptedException();
             }
         }
 
-        cardCursor2.close();
+        printer.println();
+
+        // Web card configs
+        printer.printRecord("card_id", "start_url", "entry_url", "keep_selectors", "block_selectors", "stop_selectors");
+        for (LoyaltyCard card : cards) {
+            if (card.kind != CardKind.WEB) {
+                continue;
+            }
+            WebCardConfig config = TypedCardStore.getWebConfig(database, card.id);
+            if (config == null) {
+                continue;
+            }
+            printer.printRecord(card.id,
+                    config.startUrl,
+                    config.entryUrl != null ? config.entryUrl : "",
+                    WebCardConfig.selectorsToJson(config.keepSelectors),
+                    WebCardConfig.selectorsToJson(config.blockSelectors),
+                    WebCardConfig.selectorsToJson(config.stopSelectors));
+        }
+
+        printer.println();
+
+        // API card configs
+        printer.printRecord("card_id", "request_blob", "request_json", "extract_mode", "extract_expr", "barcode_type");
+        for (LoyaltyCard card : cards) {
+            if (card.kind != CardKind.API) {
+                continue;
+            }
+            ApiCardConfig config = TypedCardStore.getApiConfig(database, card.id);
+            if (config == null) {
+                continue;
+            }
+            String requestJson = "";
+            ApiRequest request = ApiSecretStore.decrypt(config.requestBlob);
+            if (request != null) {
+                try {
+                    requestJson = request.toJson().toString();
+                } catch (Exception ignored) {
+                    requestJson = "";
+                }
+            }
+            printer.printRecord(card.id,
+                    config.requestBlob,
+                    requestJson,
+                    config.extractMode,
+                    config.extractExpr,
+                    config.barcodeType);
+        }
+
+        printer.println();
+
+        // App card configs
+        printer.printRecord("card_id", "intent_uri");
+        for (LoyaltyCard card : cards) {
+            if (card.kind != CardKind.APP) {
+                continue;
+            }
+            AppCardConfig config = TypedCardStore.getAppConfig(database, card.id);
+            if (config == null) {
+                continue;
+            }
+            printer.printRecord(card.id, config.intentUri);
+        }
 
         printer.close();
     }

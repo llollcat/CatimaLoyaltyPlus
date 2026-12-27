@@ -1,6 +1,7 @@
 package protect.card_locker
 
 import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -28,6 +29,8 @@ import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayout.OnTabSelectedListener
@@ -35,6 +38,10 @@ import protect.card_locker.DBHelper.LoyaltyCardOrder
 import protect.card_locker.DBHelper.LoyaltyCardOrderDirection
 import protect.card_locker.LoyaltyCardCursorAdapter.CardAdapterListener
 import protect.card_locker.cardview.LoyaltyCardViewActivity
+import protect.card_locker.importexport.DataFormat
+import protect.card_locker.importexport.ImportExportResult
+import protect.card_locker.importexport.ImportExportResultType
+import protect.card_locker.importexport.MultiFormatExporter
 import protect.card_locker.databinding.ContentMainBinding
 import protect.card_locker.databinding.MainActivityBinding
 import protect.card_locker.databinding.SortingOptionBinding
@@ -68,6 +75,12 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private lateinit var mBarcodeScannerLauncher: ActivityResultLauncher<Intent>
     private lateinit var mSettingsLauncher: ActivityResultLauncher<Intent>
     private lateinit var mWearSyncPermissionRequester: WearSyncPermissionRequester
+    private lateinit var mExportCardLauncher: ActivityResultLauncher<Intent>
+    private var mExportCardId: Int = -1
+    private lateinit var mItemTouchHelper: ItemTouchHelper
+    private var mDragOrder: MutableList<Int>? = null
+    private var mDragStarStatus: MutableList<Int>? = null
+    private var mDragArchiveStatus: MutableList<Int>? = null
 
     private val mCurrentActionModeCallback: ActionMode.Callback = object : ActionMode.Callback {
         override fun onCreateActionMode(inputMode: ActionMode, inputMenu: Menu?): Boolean {
@@ -98,6 +111,29 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 R.id.action_edit -> {
                     require(mAdapter.selectedItemCount == 1) { "Cannot edit more than 1 card at a time" }
                     CardRouter.edit(this@MainActivity, mAdapter.getSelectedItems()[0])
+                    inputMode.finish()
+                    return true
+                }
+                R.id.action_export_card -> {
+                    require(mAdapter.selectedItemCount == 1) { "Cannot export more than 1 card at a time" }
+                    val selectedCard = mAdapter.getSelectedItems()[0]
+                    mExportCardId = selectedCard.id
+                    val exportIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/zip"
+                        putExtra(Intent.EXTRA_TITLE, "catima_card_${selectedCard.id}.zip")
+                    }
+                    try {
+                        mExportCardLauncher.launch(exportIntent)
+                    } catch (e: ActivityNotFoundException) {
+                        mExportCardId = -1
+                        Toast.makeText(
+                            this@MainActivity,
+                            R.string.failedOpeningFileManager,
+                            Toast.LENGTH_LONG
+                        ).show()
+                        Log.e(TAG, "No activity found to handle intent", e)
+                    }
                     inputMode.finish()
                     return true
                 }
@@ -294,6 +330,65 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         contentMainBinding.list.setAdapter(mAdapter)
         registerForContextMenu(contentMainBinding.list)
 
+        val dragCallback = object : ItemTouchHelper.SimpleCallback(
+            ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.START or ItemTouchHelper.END,
+            0
+        ) {
+            override fun isLongPressDragEnabled(): Boolean = false
+
+            override fun isItemViewSwipeEnabled(): Boolean = false
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+            }
+
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean {
+                val from = viewHolder.bindingAdapterPosition
+                val to = target.bindingAdapterPosition
+                val order = mDragOrder ?: return false
+                val stars = mDragStarStatus ?: return false
+                val archives = mDragArchiveStatus ?: return false
+                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) {
+                    return false
+                }
+                if (from !in order.indices || to !in order.indices) {
+                    return false
+                }
+                if (stars[from] != stars[to] || archives[from] != archives[to]) {
+                    return false
+                }
+                val movedId = order[from]
+                order[from] = order[to]
+                order[to] = movedId
+                val movedStar = stars[from]
+                stars[from] = stars[to]
+                stars[to] = movedStar
+                val movedArchive = archives[from]
+                archives[from] = archives[to]
+                archives[to] = movedArchive
+                mAdapter.notifyItemMoved(from, to)
+                return true
+            }
+
+            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                super.clearView(recyclerView, viewHolder)
+                val order = mDragOrder
+                mDragOrder = null
+                mDragStarStatus = null
+                mDragArchiveStatus = null
+                if (order != null) {
+                    if (DBHelper.reorderCards(mDatabase, this@MainActivity, order)) {
+                        updateLoyaltyCardList(false)
+                    }
+                }
+            }
+        }
+        mItemTouchHelper = ItemTouchHelper(dragCallback)
+        mItemTouchHelper.attachToRecyclerView(contentMainBinding.list)
+
         mBarcodeScannerLauncher = registerForActivityResult(
             StartActivityForResult(),
             ActivityResultCallback registerForActivityResult@{ result: ActivityResult? ->
@@ -320,6 +415,17 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             }
         }
 
+        mExportCardLauncher = registerForActivityResult(
+            StartActivityForResult()
+        ) { result: ActivityResult? ->
+            val uri = if (result?.resultCode == RESULT_OK) result.data?.data else null
+            val cardId = mExportCardId
+            mExportCardId = -1
+            if (uri != null && cardId >= 0) {
+                exportSingleCard(uri, cardId)
+            }
+        }
+
         mWearSyncPermissionRequester = WearSyncPermissionRequester(this, this)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -331,6 +437,34 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 }
             }
         })
+
+        handleOpenCardIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenCardIntent(intent)
+    }
+
+    private fun handleOpenCardIntent(intent: Intent?) {
+        val cardId = intent?.getIntExtra(EXTRA_OPEN_CARD_ID, -1) ?: -1
+        if (cardId < 0) {
+            return
+        }
+        intent?.removeExtra(EXTRA_OPEN_CARD_ID)
+        val card = DBHelper.getLoyaltyCard(this, mDatabase, cardId) ?: return
+        CardRouter.open(this, card)
+    }
+
+    private fun canDragCards(): Boolean {
+        if (mOrder != LoyaltyCardOrder.Manual) {
+            return false
+        }
+        if (!mFilter.isEmpty() || mGroup != null) {
+            return false
+        }
+        return mCurrentActionMode == null
     }
 
     override fun onResume() {
@@ -814,9 +948,64 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
         // Update card list
         updateLoyaltyCardList(false)
+
+        if (order == LoyaltyCardOrder.Manual) {
+            Toast.makeText(this, R.string.sort_manual_hint, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun exportSingleCard(uri: Uri, cardId: Int) {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val output = contentResolver.openOutputStream(uri)
+                    if (output == null) {
+                        return@withContext ImportExportResult(
+                            ImportExportResultType.GenericFailure,
+                            "No output stream"
+                        )
+                    }
+                    output.use { stream ->
+                        val database = DBHelper(applicationContext).writableDatabase
+                        try {
+                            MultiFormatExporter.exportCard(
+                                applicationContext,
+                                database,
+                                stream,
+                                DataFormat.Catima,
+                                null,
+                                cardId
+                            )
+                        } finally {
+                            database.close()
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to export card", e)
+                    ImportExportResult(ImportExportResultType.GenericFailure, e.toString())
+                }
+            }
+            val message = if (result.resultType() == ImportExportResultType.Success) {
+                R.string.exportSuccessful
+            } else {
+                R.string.exportFailed
+            }
+            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onRowLongClicked(inputPosition: Int) {
+        if (canDragCards()) {
+            val holder = contentMainBinding.list.findViewHolderForAdapterPosition(inputPosition)
+            if (holder != null) {
+                val cards = (0 until mAdapter.itemCount).map { mAdapter.getCard(it) }
+                mDragOrder = cards.map { it.id }.toMutableList()
+                mDragStarStatus = cards.map { it.starStatus }.toMutableList()
+                mDragArchiveStatus = cards.map { it.archiveStatus }.toMutableList()
+                mItemTouchHelper.startDrag(holder)
+            }
+            return
+        }
         enableActionMode(inputPosition)
     }
 
@@ -855,6 +1044,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             )
 
             val editItem = mCurrentActionMode!!.menu.findItem(R.id.action_edit)
+            val exportCardItem = mCurrentActionMode!!.menu.findItem(R.id.action_export_card)
             val duplicateItem = mCurrentActionMode!!.menu.findItem(R.id.action_duplicate)
             val archiveItem = mCurrentActionMode!!.menu.findItem(R.id.action_archive)
             val unarchiveItem = mCurrentActionMode!!.menu.findItem(R.id.action_unarchive)
@@ -893,6 +1083,8 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 unstarItem.isVisible = !hasUnstarred
                 editItem.isVisible = true
                 editItem.isEnabled = true
+                exportCardItem.isVisible = true
+                exportCardItem.isEnabled = true
                 duplicateItem.isVisible = true
                 duplicateItem.isEnabled = true
             } else {
@@ -901,6 +1093,8 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
                 editItem.isVisible = false
                 editItem.isEnabled = false
+                exportCardItem.isVisible = false
+                exportCardItem.isEnabled = false
                 duplicateItem.isVisible = false
                 duplicateItem.isEnabled = false
             }
@@ -945,5 +1139,6 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
         private const val MEDIUM_SCALE_FACTOR_DIP = 460
         const val STATE_SEARCH_QUERY: String = "SEARCH_QUERY"
+        const val EXTRA_OPEN_CARD_ID: String = "open_card_id"
     }
 }

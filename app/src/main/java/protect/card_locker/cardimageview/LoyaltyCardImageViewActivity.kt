@@ -87,14 +87,17 @@ class LoyaltyCardImageViewActivity : CatimaComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        applyWindowPreferences()
+    }
+
     private fun applyWindowPreferences() {
         val settings = Settings(this)
         val currentWindow = window ?: return
 
         val attributes = currentWindow.attributes
-        if (settings.useMaxBrightnessDisplayingBarcode()) {
-            attributes.screenBrightness = 1F
-        }
+        attributes.screenBrightness = Utils.getMaxBrightnessOverride(this)
 
         if (settings.keepScreenOn) {
             currentWindow.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

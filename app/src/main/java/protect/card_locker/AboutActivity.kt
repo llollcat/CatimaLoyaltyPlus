@@ -143,12 +143,6 @@ fun AboutScreenContent(
                     onClickUrl = "https://play.google.com/store/apps/details?id=me.hackerchick.catima"
                 )
             }
-            CatimaAboutSection(
-                stringResource(R.string.report_error),
-                stringResource(R.string.on_github),
-                modifier = Modifier.testTag("card_report_error"),
-                onClickUrl = "https://github.com/CatimaLoyalty/Android/issues"
-            )
         }
     }
 }

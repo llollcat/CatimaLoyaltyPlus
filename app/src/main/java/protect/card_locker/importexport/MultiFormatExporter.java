@@ -20,11 +20,19 @@ public class MultiFormatExporter {
      * written to the output stream, and it should be discarded.
      */
     public static ImportExportResult exportData(Context context, SQLiteDatabase database, OutputStream output, DataFormat format, char[] password) {
+        return exportData(context, database, output, format, password, null);
+    }
+
+    public static ImportExportResult exportCard(Context context, SQLiteDatabase database, OutputStream output, DataFormat format, char[] password, int cardId) {
+        return exportData(context, database, output, format, password, cardId);
+    }
+
+    private static ImportExportResult exportData(Context context, SQLiteDatabase database, OutputStream output, DataFormat format, char[] password, Integer cardId) {
         Exporter exporter = null;
 
         switch (format) {
             case Catima:
-                exporter = new CatimaExporter();
+                exporter = cardId == null ? new CatimaExporter() : new CatimaExporter(cardId);
                 break;
             default:
                 Log.e(TAG, "Failed to export data, unknown format " + format.name());

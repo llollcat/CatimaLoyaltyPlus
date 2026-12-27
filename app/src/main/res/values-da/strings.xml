@@ -189,7 +189,6 @@
     <string name="and_data_usage">og dataforbrug</string>
     <string name="rate_this_app">Bedøm denne app</string>
     <string name="on_google_play">på Google Play</string>
-    <string name="report_error">Rapportér fejl</string>
     <string name="app_libraries">Tredjepartsbiblioteker: <xliff:g id="app_libraries_list">%s</xliff:g></string>
     <string name="app_resources">Tredjepartsressourcer: <xliff:g id="app_resources_list">%s</xliff:g></string>
     <string name="app_loyalty_card_keychain">Loyalitetskort Nøglering</string>
@@ -327,11 +326,6 @@
     <string name="cardWithNumber">Kort <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kort <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Undlad venligst at rotere enheden, da dette vil annullere handlingen</string>
-    <string name="acra_catima_has_crashed">Beklager, men <xliff:g id="app_name">%s</xliff:g> er brudt sammen. Hjælp os med at løse problemet ved at sende en fejlrapport.</string>
-    <string name="acra_explain_crash">Hvis muligt, tilføj venligst flere detaljer om, hvad du foretog dig her:</string>
-    <string name="acra_crash_email_subject">Nedbrudsrapport for <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Bed om afsendelse af nedbrudsrapporter</string>
-    <string name="pref_enable_acra_summary">Når funktionen er aktiveret, bliver du bedt om at rapportere et nedbrud, hvis det sker. Nedbrudsrapporter sendes aldrig automatisk.</string>
     <string name="copy_value">Kopiér værdi</string>
     <string name="copied_to_clipboard">Kopieret til udklipsholderen</string>
     <string name="nothing_to_copy">Ingen værdi fundet</string>

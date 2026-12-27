@@ -112,7 +112,8 @@ public class TypedCardStore {
                 card.headerColor,
                 card.starStatus,
                 card.lastUsed,
-                card.archiveStatus
+                card.archiveStatus,
+                card.icon
         );
     }
 
@@ -121,6 +122,48 @@ public class TypedCardStore {
         values.put(DBHelper.LoyaltyCardDbIds.KIND, kind.dbValue());
         database.update(DBHelper.LoyaltyCardDbIds.TABLE, values,
                 DBHelper.LoyaltyCardDbIds.ID + "=?", new String[]{String.valueOf(id)});
+    }
+
+    public static void updateImportedCardDetails(SQLiteDatabase database, int id, CardKind kind,
+                                                 int zoomLevel, int zoomLevelWidth) {
+        ContentValues values = new ContentValues();
+        values.put(DBHelper.LoyaltyCardDbIds.KIND, kind.dbValue());
+        values.put(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL, zoomLevel);
+        values.put(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH, zoomLevelWidth);
+        database.update(DBHelper.LoyaltyCardDbIds.TABLE, values,
+                DBHelper.LoyaltyCardDbIds.ID + "=?", new String[]{String.valueOf(id)});
+    }
+
+    public static void upsertWebConfig(SQLiteDatabase database, WebCardConfig config) {
+        ContentValues values = new ContentValues();
+        values.put(DBHelper.CONFIG_CARD_ID, config.cardId);
+        values.put(WEB_START_URL, config.startUrl);
+        values.put(WEB_ENTRY_URL, config.entryUrl);
+        values.put(WEB_KEEP_SELECTORS, WebCardConfig.selectorsToJson(config.keepSelectors));
+        values.put(WEB_BLOCK_SELECTORS, WebCardConfig.selectorsToJson(config.blockSelectors));
+        values.put(WEB_STOP_SELECTORS, WebCardConfig.selectorsToJson(config.stopSelectors));
+        database.insertWithOnConflict(DBHelper.WEB_CARD_CONFIG_TABLE, null, values,
+                android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public static void upsertApiConfig(SQLiteDatabase database, ApiCardConfig config) {
+        ContentValues values = new ContentValues();
+        values.put(DBHelper.CONFIG_CARD_ID, config.cardId);
+        values.put(API_REQUEST_BLOB, config.requestBlob);
+        values.put(API_EXTRACT_MODE, config.extractMode);
+        values.put(API_EXTRACT_EXPR, config.extractExpr);
+        values.put(API_BARCODE_TYPE, config.barcodeType);
+        database.insertWithOnConflict(DBHelper.API_CARD_CONFIG_TABLE, null, values,
+                android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public static void upsertAppConfig(SQLiteDatabase database, AppCardConfig config) {
+        ContentValues values = new ContentValues();
+        values.put(DBHelper.CONFIG_CARD_ID, config.cardId);
+        values.put(APP_INTENT_URI, config.intentUri);
+        database.insertWithOnConflict(DBHelper.APP_CARD_CONFIG_TABLE, null, values,
+                android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE);
+        CardIconLoader.invalidate(config.cardId);
     }
 
     private static void notifyCards(Context context) {
@@ -221,8 +264,12 @@ public class TypedCardStore {
     public static boolean updateAppConfig(SQLiteDatabase database, AppCardConfig config) {
         ContentValues values = new ContentValues();
         values.put(APP_INTENT_URI, config.intentUri);
-        return database.update(DBHelper.APP_CARD_CONFIG_TABLE, values,
+        boolean updated = database.update(DBHelper.APP_CARD_CONFIG_TABLE, values,
                 DBHelper.CONFIG_CARD_ID + "=?", new String[]{String.valueOf(config.cardId)}) == 1;
+        if (updated) {
+            CardIconLoader.invalidate(config.cardId);
+        }
+        return updated;
     }
 
     public static boolean updateCardMetadata(SQLiteDatabase database, Context context, int cardId,
@@ -233,6 +280,21 @@ public class TypedCardStore {
     public static boolean updateCardFields(SQLiteDatabase database, Context context, int cardId,
                                            String store, String note, @Nullable String cardNumber,
                                            @Nullable Integer headerColor) {
+        return updateCardFieldsInternal(database, context, cardId, store, note, cardNumber, headerColor,
+                null, false);
+    }
+
+    public static boolean updateCardFields(SQLiteDatabase database, Context context, int cardId,
+                                           String store, String note, @Nullable String cardNumber,
+                                           @Nullable Integer headerColor, @Nullable String icon) {
+        return updateCardFieldsInternal(database, context, cardId, store, note, cardNumber, headerColor,
+                icon, true);
+    }
+
+    private static boolean updateCardFieldsInternal(SQLiteDatabase database, Context context, int cardId,
+                                                    String store, String note, @Nullable String cardNumber,
+                                                    @Nullable Integer headerColor, @Nullable String icon,
+                                                    boolean updateIcon) {
         database.beginTransaction();
         boolean updated;
         try {
@@ -240,6 +302,9 @@ public class TypedCardStore {
             values.put(DBHelper.LoyaltyCardDbIds.STORE, store);
             values.put(DBHelper.LoyaltyCardDbIds.NOTE, note);
             values.put(DBHelper.LoyaltyCardDbIds.HEADER_COLOR, headerColor);
+            if (updateIcon) {
+                values.put(DBHelper.LoyaltyCardDbIds.ICON, icon);
+            }
             if (cardNumber != null) {
                 values.put(DBHelper.LoyaltyCardDbIds.CARD_ID, cardNumber);
             }

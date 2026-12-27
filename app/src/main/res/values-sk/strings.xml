@@ -130,7 +130,6 @@
     <string name="version_history">História verzií</string>
     <string name="source_repository">Repozitár zdrojového kódu</string>
     <string name="on_google_play">na Google Play</string>
-    <string name="report_error">Nahlásiť chybu</string>
     <string name="translate_platform">na Weblate</string>
     <string name="showMoreInfo">Zobraziť podrobnosti</string>
     <string name="yes">Áno</string>
@@ -294,11 +293,6 @@
     <string name="cardWithNumber">Karta <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Karta <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Neotáčajte zariadenie, inak akciu prerušíte</string>
-    <string name="acra_catima_has_crashed">Ospravedlňujeme sa, aplikácia <xliff:g id="app_name">%s</xliff:g> spadla. Pomôžte nám tento problém opraviť zaslaním hlásenia o chybe.</string>
-    <string name="acra_explain_crash">Ak je to možné, uveďte viac podrobností o tom, čo ste práve robili:</string>
-    <string name="acra_crash_email_subject">Hlásenie o páde aplikácie <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Poskytovať možnosť zasielať hlásenia o chybách</string>
-    <string name="pref_enable_acra_summary">Keď túto možnosť zapnete, pri páde aplikácie vás požiadame o zaslanie hlásenia o chybe. Tie sa nikdy nezasielajú automaticky.</string>
     <string name="copy_value">Kopírovať hodnotu</string>
     <string name="copied_to_clipboard">Skopírované do schránky</string>
     <string name="nothing_to_copy">Nenašla sa žiadna hodnota</string>

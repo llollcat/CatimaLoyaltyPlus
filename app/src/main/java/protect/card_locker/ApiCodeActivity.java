@@ -40,11 +40,6 @@ public class ApiCodeActivity extends CatimaAppCompatActivity {
         Utils.applyWindowInsets(binding.getRoot());
         setSupportActionBar(binding.toolbar);
         enableToolbarBackButton();
-        if (new protect.card_locker.preferences.Settings(this).useMaxBrightnessDisplayingBarcode()) {
-            android.view.WindowManager.LayoutParams attributes = getWindow().getAttributes();
-            attributes.screenBrightness = 1F;
-            getWindow().setAttributes(attributes);
-        }
 
         dbHelper = new DBHelper(this);
         database = dbHelper.getWritableDatabase();
@@ -64,6 +59,12 @@ public class ApiCodeActivity extends CatimaAppCompatActivity {
         binding.refreshButton.setOnClickListener(v -> loadCode());
         binding.editButton.setOnClickListener(v -> CardRouter.edit(this, card));
         loadCode();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Utils.applyMaxBrightness(this);
     }
 
     private void loadCode() {

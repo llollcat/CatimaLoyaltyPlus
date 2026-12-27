@@ -209,7 +209,6 @@
     <string name="and_data_usage">e uso de dados</string>
     <string name="rate_this_app">Avalie este aplicativo</string>
     <string name="on_google_play">na Google Play</string>
-    <string name="report_error">Informar erro</string>
     <string name="translate_platform">no Weblate</string>
     <string name="shortcutSelectCard">Selecione um cartão</string>
     <string name="options">Opções</string>
@@ -293,11 +292,6 @@
     <string name="cardWithNumber">Cartão <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Cartão <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Por favor, não gire o dispositivo, pois cancelará a ação</string>
-    <string name="acra_catima_has_crashed">Lamentamos, mas o <xliff:g id="app_name">%s</xliff:g> travou. Ajude-nos a corrigir este problema a enviar um relatório de erro.</string>
-    <string name="acra_explain_crash">Se possível, acrescente detalhes sobre o que fazia aqui:</string>
-    <string name="acra_crash_email_subject">Relatório de falha em <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Solicitar o envio de relatórios de falhas</string>
-    <string name="pref_enable_acra_summary">Quando ativado, relatar uma falha será solicitado quando isto ocorrer. Os relatórios de falhas nunca são enviados automaticamente.</string>
     <string name="copy_value">Copiar valor</string>
     <string name="copied_to_clipboard">Copiado para a área de transferência</string>
     <string name="nothing_to_copy">Nenhum valor encontrado</string>

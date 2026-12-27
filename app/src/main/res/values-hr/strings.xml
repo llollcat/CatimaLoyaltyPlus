@@ -104,7 +104,6 @@
     <string name="credits">Zasluge</string>
     <string name="and_data_usage">i korištenje podataka</string>
     <string name="rate_this_app">Ocijeni ovu aplikaciju</string>
-    <string name="report_error">Prijavi grešku</string>
     <string name="include_if_asking_support">Ako želiš zatražiti podršku uključi sljedeće informacije:</string>
     <string name="options">Opcije</string>
     <string name="starred">Favorit</string>
@@ -294,11 +293,6 @@
     <string name="cardWithNumberAndLocale">Kartica <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="card_list_widget_empty">Nakon što dodaš neke kartice vjernosti u Catima, one će se pojaviti ovdje. Ako već imaš kartice, provjeri da nisu sve arhivirane.</string>
     <string name="pleaseDoNotRotateTheDevice">Ne okreći uređaj jer će to prekinuti radnju</string>
-    <string name="acra_catima_has_crashed">Žao nam je, ali aplikacija <xliff:g id="app_name">%s</xliff:g> je prekinula rad. Pomogni riješiti ovaj problem slanjem izvještaja o grešci.</string>
-    <string name="acra_explain_crash">Po mogućnosti dodaj više detalja o tvojim radnjama:</string>
-    <string name="acra_crash_email_subject">Izvještaj o prekidu rada aplikacije <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Pitaj da li poslati izvještaj o prekidu rada aplikacije</string>
-    <string name="pref_enable_acra_summary">Kada je uključeno, zamolit ćemo te da prijaviš prekid rada aplikacije kada se dogodi. Izvještaji o prekidu rada se nikada ne šalju automatski.</string>
     <string name="copied_to_clipboard">Kopirano u međuspremnik</string>
     <string name="back">Natrag</string>
     <string name="copy_value">Kopiraj vrijednost</string>

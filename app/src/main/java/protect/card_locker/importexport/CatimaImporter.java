@@ -10,9 +10,13 @@ import net.lingala.zip4j.model.LocalFileHeader;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -26,18 +30,30 @@ import java.util.ArrayList;
 import java.util.Currency;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import protect.card_locker.ApiCardConfig;
+import protect.card_locker.AppCardConfig;
 import protect.card_locker.CatimaBarcode;
+import protect.card_locker.CardKind;
 import protect.card_locker.DBHelper;
 import protect.card_locker.FormatException;
 import protect.card_locker.Group;
 import protect.card_locker.ImageLocationType;
 import protect.card_locker.LoyaltyCard;
+import protect.card_locker.TypedCardStore;
 import protect.card_locker.Utils;
+import protect.card_locker.WebCardConfig;
 import protect.card_locker.ZipUtils;
+import protect.card_locker.api.ApiRequest;
+import protect.card_locker.api.ApiSecretStore;
+import protect.card_locker.webauth.WebAuthCrypto;
+import protect.card_locker.webauth.WebAuthException;
+import protect.card_locker.webauth.WebAuthSnapshot;
+import protect.card_locker.webauth.WebAuthStore;
 
 /**
  * Class for importing a database from CSV (Comma Separate Values)
@@ -51,11 +67,26 @@ public class CatimaImporter implements Importer {
         public final List<LoyaltyCard> cards;
         public final List<String> groups;
         public final List<Map.Entry<Integer, String>> cardGroups;
+        public final List<WebCardConfig> webConfigs;
+        public final List<ApiCardConfig> apiConfigs;
+        public final List<AppCardConfig> appConfigs;
 
-        ImportedData(final List<LoyaltyCard> cards, final List<String> groups, final List<Map.Entry<Integer, String>> cardGroups) {
+        ImportedData(final List<LoyaltyCard> cards, final List<String> groups,
+                     final List<Map.Entry<Integer, String>> cardGroups) {
+            this(cards, groups, cardGroups, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        }
+
+        ImportedData(final List<LoyaltyCard> cards, final List<String> groups,
+                     final List<Map.Entry<Integer, String>> cardGroups,
+                     final List<WebCardConfig> webConfigs,
+                     final List<ApiCardConfig> apiConfigs,
+                     final List<AppCardConfig> appConfigs) {
             this.cards = cards;
             this.groups = groups;
             this.cardGroups = cardGroups;
+            this.webConfigs = webConfigs;
+            this.apiConfigs = apiConfigs;
+            this.appConfigs = appConfigs;
         }
     }
 
@@ -70,6 +101,7 @@ public class CatimaImporter implements Importer {
         boolean isZipFile = false;
         LocalFileHeader localFileHeader;
         Map<String, String> imageChecksums = new HashMap<>();
+        Map<Integer, byte[]> webAuthFiles = new HashMap<>();
         ImportedData importedData = null;
 
         while ((localFileHeader = zipInputStream1.getNextEntry()) != null) {
@@ -84,7 +116,12 @@ public class CatimaImporter implements Importer {
                 }
                 imageChecksums.put(fileName, Utils.checksum(zipInputStream1));
             } else {
-                throw new FormatException("Unexpected file in import: " + fileName);
+                Integer webAuthCardId = WebAuthStore.cardIdFromExportFileName(fileName);
+                if (webAuthCardId != null) {
+                    webAuthFiles.put(webAuthCardId, readLimited(zipInputStream1, WebAuthCrypto.MAX_FILE_BYTES));
+                } else {
+                    throw new FormatException("Unexpected file in import: " + fileName);
+                }
             }
         }
 
@@ -101,6 +138,23 @@ public class CatimaImporter implements Importer {
         }
 
         Map<Integer, Integer> idMap = saveAndDeduplicate(context, database, importedData, imageChecksums);
+
+        Set<Integer> importedCardIds = new HashSet<>();
+        for (LoyaltyCard card : importedData.cards) {
+            importedCardIds.add(card.id);
+        }
+        for (Map.Entry<Integer, byte[]> entry : webAuthFiles.entrySet()) {
+            int oldCardId = entry.getKey();
+            if (!importedCardIds.contains(oldCardId)) {
+                continue;
+            }
+            try {
+                WebAuthSnapshot.parse(entry.getValue());
+            } catch (WebAuthException e) {
+                throw new FormatException("Invalid web authorization data", e);
+            }
+            WebAuthStore.save(context, idMap.getOrDefault(oldCardId, oldCardId), entry.getValue());
+        }
 
         if (isZipFile) {
             // Pass #2: save images
@@ -120,20 +174,39 @@ public class CatimaImporter implements Importer {
         }
     }
 
+    private static byte[] readLimited(InputStream input, int maxBytes) throws IOException, FormatException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            output.write(buffer, 0, read);
+            if (output.size() > maxBytes) {
+                throw new FormatException("Web authorization file too large");
+            }
+        }
+        return output.toByteArray();
+    }
+
     public Map<Integer, Integer> saveAndDeduplicate(Context context, SQLiteDatabase database, final ImportedData data, final Map<String, String> imageChecksums) throws IOException {
         Map<Integer, Integer> idMap = new HashMap<>();
         Set<String> existingImages = DBHelper.imageFiles(context, database);
 
         for (LoyaltyCard card : data.cards) {
             LoyaltyCard existing = DBHelper.getLoyaltyCard(context, database, card.id);
+            int importedId;
             if (existing == null) {
                 DBHelper.insertLoyaltyCard(database, context, card.id, card.store, card.note, card.validFrom, card.expiry, card.balance, card.balanceType,
                         card.cardId, card.barcodeId, card.barcodeType, card.barcodeEncoding, card.headerColor, card.starStatus, card.lastUsed, card.archiveStatus);
+                importedId = card.id;
             } else if (!isDuplicate(context, existing, card, existingImages, imageChecksums)) {
                 long newId = DBHelper.insertLoyaltyCard(database, context, card.store, card.note, card.validFrom, card.expiry, card.balance, card.balanceType,
                         card.cardId, card.barcodeId, card.barcodeType, card.barcodeEncoding, card.headerColor, card.starStatus, card.lastUsed, card.archiveStatus);
                 idMap.put(card.id, (int) newId);
+                importedId = (int) newId;
+            } else {
+                continue;
             }
+            TypedCardStore.updateImportedCardDetails(database, importedId, card.kind, card.zoomLevel, card.zoomLevelWidth);
         }
 
         for (String group : data.groups) {
@@ -149,10 +222,28 @@ public class CatimaImporter implements Importer {
             DBHelper.setLoyaltyCardGroups(database, context, cardId, cardGroups);
         }
 
+        for (WebCardConfig config : data.webConfigs) {
+            int cardId = idMap.getOrDefault(config.cardId, config.cardId);
+            TypedCardStore.upsertWebConfig(database, new WebCardConfig(cardId, config.startUrl, config.entryUrl,
+                    config.keepSelectors, config.blockSelectors, config.stopSelectors));
+        }
+        for (ApiCardConfig config : data.apiConfigs) {
+            int cardId = idMap.getOrDefault(config.cardId, config.cardId);
+            TypedCardStore.upsertApiConfig(database, new ApiCardConfig(cardId, config.requestBlob,
+                    config.extractMode, config.extractExpr, config.barcodeType));
+        }
+        for (AppCardConfig config : data.appConfigs) {
+            int cardId = idMap.getOrDefault(config.cardId, config.cardId);
+            TypedCardStore.upsertAppConfig(database, new AppCardConfig(cardId, config.intentUri));
+        }
+
         return idMap;
     }
 
     public boolean isDuplicate(Context context, final LoyaltyCard existing, final LoyaltyCard card, final Set<String> existingImages, final Map<String, String> imageChecksums) throws IOException {
+        if (existing.kind != card.kind) {
+            return false;
+        }
         if (!LoyaltyCard.isDuplicate(context, existing, card)) {
             return false;
         }
@@ -180,6 +271,7 @@ public class CatimaImporter implements Importer {
             case 1:
                 return parseV1(bufferedReader);
             case 2:
+            case 3:
                 return parseV2(bufferedReader);
             default:
                 throw new FormatException(String.format("No code to parse version %s", version));
@@ -212,6 +304,9 @@ public class CatimaImporter implements Importer {
         List<LoyaltyCard> cards = new ArrayList<>();
         List<String> groups = new ArrayList<>();
         List<Map.Entry<Integer, String>> cardGroups = new ArrayList<>();
+        List<WebCardConfig> webConfigs = new ArrayList<>();
+        List<ApiCardConfig> apiConfigs = new ArrayList<>();
+        List<AppCardConfig> appConfigs = new ArrayList<>();
 
         int part = 0;
         StringBuilder stringPart = new StringBuilder();
@@ -252,8 +347,32 @@ public class CatimaImporter implements Importer {
                                 // We may have a multiline field, try again
                             }
                             break;
+                        case 4:
+                            try {
+                                webConfigs = parseWebConfigs(stringPart.toString());
+                                sectionParsed = true;
+                            } catch (FormatException e) {
+                                // We may have a multiline field, try again
+                            }
+                            break;
+                        case 5:
+                            try {
+                                apiConfigs = parseApiConfigs(stringPart.toString());
+                                sectionParsed = true;
+                            } catch (FormatException e) {
+                                // We may have a multiline field, try again
+                            }
+                            break;
+                        case 6:
+                            try {
+                                appConfigs = parseAppConfigs(stringPart.toString());
+                                sectionParsed = true;
+                            } catch (FormatException e) {
+                                // We may have a multiline field, try again
+                            }
+                            break;
                         default:
-                            throw new FormatException("Issue parsing CSV data, too many parts for v2 parsing");
+                            throw new FormatException("Issue parsing CSV data, too many parts for v3 parsing");
                     }
 
                     if (tmp == null) {
@@ -274,10 +393,13 @@ public class CatimaImporter implements Importer {
             throw new FormatException("Issue parsing CSV data", e);
         }
 
-        return new ImportedData(cards, groups, cardGroups);
+        return new ImportedData(cards, groups, cardGroups, webConfigs, apiConfigs, appConfigs);
     }
 
     public List<String> parseV2Groups(String data) throws IOException, FormatException, InterruptedException {
+        if (data.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
         // Parse groups
         final CSVParser groupParser = new CSVParser(new StringReader(data), CSVFormat.RFC4180.builder().setHeader().build());
 
@@ -306,6 +428,9 @@ public class CatimaImporter implements Importer {
     }
 
     public List<LoyaltyCard> parseV2Cards(String data) throws IOException, FormatException, InterruptedException {
+        if (data.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
         // Parse cards
         final CSVParser cardParser = new CSVParser(new StringReader(data), CSVFormat.RFC4180.builder().setHeader().build());
 
@@ -334,6 +459,9 @@ public class CatimaImporter implements Importer {
     }
 
     public List<Map.Entry<Integer, String>> parseV2CardGroups(String data) throws IOException, FormatException, InterruptedException {
+        if (data.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
         // Parse card group mappings
         final CSVParser cardGroupParser = new CSVParser(new StringReader(data), CSVFormat.RFC4180.builder().setHeader().build());
 
@@ -359,6 +487,78 @@ public class CatimaImporter implements Importer {
             cardGroups.add(entry);
         }
         return cardGroups;
+    }
+
+    private List<CSVRecord> parseRecords(String data, String errorMessage) throws IOException, FormatException, InterruptedException {
+        if (data.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        final CSVParser parser = new CSVParser(new StringReader(data), CSVFormat.RFC4180.builder().setHeader().build());
+        List<CSVRecord> records = new ArrayList<>();
+        try {
+            for (CSVRecord record : parser) {
+                records.add(record);
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedException();
+                }
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new FormatException(errorMessage, e);
+        } finally {
+            parser.close();
+        }
+        return records;
+    }
+
+    public List<WebCardConfig> parseWebConfigs(String data) throws IOException, FormatException, InterruptedException {
+        List<WebCardConfig> configs = new ArrayList<>();
+        for (CSVRecord record : parseRecords(data, "Issue parsing web card configs")) {
+            int cardId = CSVHelpers.extractInt("card_id", record);
+            String startUrl = CSVHelpers.extractString("start_url", record, "");
+            if (startUrl.isEmpty()) {
+                continue;
+            }
+            String entryUrl = CSVHelpers.extractString("entry_url", record, "");
+            List<String> keep = WebCardConfig.selectorsFromJson(CSVHelpers.extractString("keep_selectors", record, ""));
+            List<String> block = WebCardConfig.selectorsFromJson(CSVHelpers.extractString("block_selectors", record, ""));
+            List<String> stop = WebCardConfig.selectorsFromJson(CSVHelpers.extractString("stop_selectors", record, ""));
+            configs.add(new WebCardConfig(cardId, startUrl, entryUrl.isEmpty() ? null : entryUrl,
+                    keep, block, stop));
+        }
+        return configs;
+    }
+
+    public List<ApiCardConfig> parseApiConfigs(String data) throws IOException, FormatException, InterruptedException {
+        List<ApiCardConfig> configs = new ArrayList<>();
+        for (CSVRecord record : parseRecords(data, "Issue parsing API card configs")) {
+            int cardId = CSVHelpers.extractInt("card_id", record);
+            String requestBlob = CSVHelpers.extractString("request_blob", record, "");
+            String requestJson = CSVHelpers.extractString("request_json", record, "");
+            if (!requestJson.isEmpty()) {
+                try {
+                    ApiRequest request = ApiRequest.fromJson(new JSONObject(requestJson));
+                    requestBlob = ApiSecretStore.encrypt(request);
+                } catch (Exception ignored) {
+                    // Keep fallback blob when decrypted request data is unavailable.
+                }
+            }
+            configs.add(new ApiCardConfig(
+                    cardId,
+                    requestBlob,
+                    CSVHelpers.extractString("extract_mode", record, ""),
+                    CSVHelpers.extractString("extract_expr", record, ""),
+                    CSVHelpers.extractString("barcode_type", record, "")));
+        }
+        return configs;
+    }
+
+    public List<AppCardConfig> parseAppConfigs(String data) throws IOException, FormatException, InterruptedException {
+        List<AppCardConfig> configs = new ArrayList<>();
+        for (CSVRecord record : parseRecords(data, "Issue parsing app card configs")) {
+            int cardId = CSVHelpers.extractInt("card_id", record);
+            configs.add(new AppCardConfig(cardId, CSVHelpers.extractString("intent_uri", record, "")));
+        }
+        return configs;
     }
 
     /**
@@ -443,8 +643,18 @@ public class CatimaImporter implements Importer {
             balanceType = Currency.getInstance(unparsedBalanceType);
         }
 
+        CardKind kind = CardKind.CODE;
+        String kindString = CSVHelpers.extractString(DBHelper.LoyaltyCardDbIds.KIND, record, "");
+        if (!kindString.isEmpty()) {
+            try {
+                kind = CardKind.valueOf(kindString);
+            } catch (IllegalArgumentException ignored) {
+                kind = CardKind.CODE;
+            }
+        }
+
         String cardId = CSVHelpers.extractString(DBHelper.LoyaltyCardDbIds.CARD_ID, record, "");
-        if (cardId.isEmpty()) {
+        if (cardId.isEmpty() && kind == CardKind.CODE) {
             throw new FormatException("No card ID listed, but is required");
         }
 
@@ -500,7 +710,18 @@ public class CatimaImporter implements Importer {
             // We catch this exception so we can still import old backups
         }
 
-        return new LoyaltyCard(
+        int zoomLevel = DBHelper.DEFAULT_ZOOM_LEVEL;
+        try {
+            zoomLevel = CSVHelpers.extractInt(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL, record);
+        } catch (FormatException ignored) {
+        }
+        int zoomLevelWidth = DBHelper.DEFAULT_ZOOM_LEVEL_WIDTH;
+        try {
+            zoomLevelWidth = CSVHelpers.extractInt(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH, record);
+        } catch (FormatException ignored) {
+        }
+
+        LoyaltyCard card = new LoyaltyCard(
                 id,
                 store,
                 note,
@@ -515,8 +736,8 @@ public class CatimaImporter implements Importer {
                 headerColor,
                 starStatus,
                 lastUsed,
-                DBHelper.DEFAULT_ZOOM_LEVEL,
-                DBHelper.DEFAULT_ZOOM_LEVEL_WIDTH,
+                zoomLevel,
+                zoomLevelWidth,
                 archiveStatus,
                 null,
                 null,
@@ -525,6 +746,8 @@ public class CatimaImporter implements Importer {
                 null,
                 null
         );
+        card.kind = kind;
+        return card;
     }
 
     /**

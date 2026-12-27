@@ -170,7 +170,6 @@
     <string name="credits">Подяки</string>
     <string name="rate_this_app">Оцінити застосунок</string>
     <string name="on_google_play">у Google Play</string>
-    <string name="report_error">Повідомити про помилку</string>
     <string name="exportPassword">Встановіть пароль для захисту експорту (необов\'язково)</string>
     <string name="exportPasswordHint">Введіть пароль</string>
     <string name="group_name_is_empty">Назва групи не повинна бути порожньою</string>
@@ -300,11 +299,6 @@
     <string name="cardWithNumber">Картка <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Картка <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Будь ласка, не повертайте пристрій, оскільки це скасує дію</string>
-    <string name="acra_catima_has_crashed">Вибачте, але <xliff:g id="app_name">%s</xliff:g> аварійно завершив роботу. Будь ласка, допоможіть нам вирішити цю проблему, надіславши нам звіт про помилку.</string>
-    <string name="acra_explain_crash">Якщо можливо, додайте, будь ласка, більше деталей про те, що ви тут робили:</string>
-    <string name="acra_crash_email_subject">Звіт про збій <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Запит на надсилання звітів про збої</string>
-    <string name="pref_enable_acra_summary">Якщо цю функцію ввімкнено, вам буде запропоновано повідомити про збій, коли він станеться. Звіти про збої ніколи не надсилаються автоматично.</string>
     <string name="copy_value">Копіювати значення</string>
     <string name="copied_to_clipboard">Скопійовано в буфер обміну</string>
     <string name="nothing_to_copy">Значення не знайдено</string>

@@ -72,7 +72,7 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
         }
         typeFieldsView = getLayoutInflater().inflate(
                 getTypeFieldsLayout(), binding.typeFieldsContainer, true);
-        photoHelper = new CardPhotoHelper(this, binding, existingCard, this::showColorPicker);
+        photoHelper = new CardPhotoHelper(this, binding, existingCard, getCardKind(), this::showColorPicker);
         photoHelper.restoreInstanceState(savedInstanceState);
         onSetupTypeFields(savedInstanceState);
         binding.fabSave.setOnClickListener(v -> performSave(false));
@@ -182,6 +182,7 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
             card.balance = BigDecimal.ZERO;
             card.barcodeEncoding = StandardCharsets.ISO_8859_1;
             card.headerColor = headerColor;
+            card.icon = photoHelper.getIcon();
             long id = insertTypeCard(card);
             if (id == -1) {
                 Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
@@ -193,7 +194,7 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
             afterSave((int) id, true);
         } else {
             boolean saved = TypedCardStore.updateCardFields(database, this, existingCard.id,
-                    store, note, cardNumber, headerColor);
+                    store, note, cardNumber, headerColor, photoHelper.getIcon());
             saved = saved && updateTypeConfig(existingCard.id);
             if (!saved) {
                 Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();

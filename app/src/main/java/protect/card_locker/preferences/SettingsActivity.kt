@@ -152,7 +152,6 @@ class SettingsActivity : CatimaAppCompatActivity() {
             setupThemePreference()
             setupOledDarkPreference()
             setupLocalePreference()
-            setupCrashReporterPreference()
             setupFloatingIconPreference()
             setupWearSyncPreference()
             setupWearSyncDevicePreferences()
@@ -233,12 +232,6 @@ class SettingsActivity : CatimaAppCompatActivity() {
                 AppCompatDelegate.setApplicationLocales(if (newLocale.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.create(Utils.stringToLocale(newLocale)))
                 true
             }
-        }
-
-        private fun setupCrashReporterPreference() {
-            // Hide crash reporter settings on builds it's not enabled on
-            val crashReporterPreference = findPreference<Preference>("acra.enable")
-            crashReporterPreference!!.isVisible = BuildConfig.useAcraCrashReporter
         }
 
         private fun setupFloatingIconPreference() {

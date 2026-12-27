@@ -201,7 +201,6 @@
     <string name="options">Opcije</string>
     <string name="shortcutSelectCard">Odaberite karticu</string>
     <string name="translate_platform">na Weblateu</string>
-    <string name="report_error">Prijavi grešku</string>
     <string name="on_google_play">na Google Play</string>
     <string name="rate_this_app">Ocijenite ovu aplikaciju</string>
     <string name="and_data_usage">i korištenje podataka</string>
@@ -296,11 +295,6 @@
     <string name="cardWithNumber">Kartica <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kartica <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Molimo vas da ne rotirate uređaj, jer će to prekinuti radnju</string>
-    <string name="acra_catima_has_crashed">Žao nam je, ali aplikacija <xliff:g id="app_name">%s</xliff:g> se srušila. Molimo vas da nam pomognete da riješimo ovaj problem slanjem izvještaja o grešci.</string>
-    <string name="acra_explain_crash">Ako je moguće, molimo vas da dodate više detalja o tome šta ste ovdje radili:</string>
-    <string name="acra_crash_email_subject">Izvještaj o padu aplikacije <xliff:g id="app_name">%s</xliff:g></string>
-    <string name="pref_enable_acra">Zatraži slanje izvještaja o padu programa</string>
-    <string name="pref_enable_acra_summary">Kada je omogućeno, bit ćete upitani da prijavite pad sistema kada se dogodi. Izvještaji o padu sistema se nikada ne šalju automatski.</string>
     <string name="copy_value">Kopiraj vrijednost</string>
     <string name="copied_to_clipboard">Kopirano u međuspremnik</string>
     <string name="importCatimaMessage">Odaberite izvoz iz Catima za uvoz. \nKreirajte ga iz menija Uvoz/izvoz druge Catima aplikacije pritiskom na Izvoz.</string>

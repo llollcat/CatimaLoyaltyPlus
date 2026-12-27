@@ -102,11 +102,10 @@ public class CardsOnPowerScreenService extends ControlsProviderService {
 
     private Bitmap getIcon(Context context, LoyaltyCard loyaltyCard) {
         Bitmap cardIcon = loyaltyCard.getImageThumbnail(context);
-
-        if (cardIcon != null) {
-            return cardIcon;
+        Bitmap rendered = CardIconRenderer.renderIconBitmap(context, loyaltyCard, cardIcon, 512, false);
+        if (rendered != null) {
+            return rendered;
         }
-
         return Utils.generateIcon(this, loyaltyCard.store, loyaltyCard.headerColor).getLetterTile();
     }
 

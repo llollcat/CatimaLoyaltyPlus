@@ -71,7 +71,6 @@
     <string name="exportFailed">Não foi possível exportar</string>
     <string name="importing">A importar…</string>
     <string name="exporting">A exportar…</string>
-    <string name="report_error">Reportar erro</string>
     <string name="chooseImportType">Importar dados de</string>
     <string name="card">Cartão</string>
     <string name="expiryStateSentence">Expiram: <xliff:g>%s</xliff:g></string>
@@ -294,11 +293,6 @@
     <string name="cardWithNumber">Cartão <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Cartão <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Não gire o dispositivo, pois cancelará a ação</string>
-    <string name="acra_catima_has_crashed">Lamentamos, mas o <xliff:g id="app_name">%s</xliff:g> travou. Ajude-nos a corrigir este problema a enviar um relatório de erro.</string>
-    <string name="acra_explain_crash">Se possível, acrescente detalhes sobre o que fazia aqui:</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> relatório de travamento</string>
-    <string name="pref_enable_acra">Solicitar o envio de relatórios de falhas</string>
-    <string name="pref_enable_acra_summary">Quando ativado, relatar uma falha será solicitado quando isto ocorrer. Os relatórios de falhas nunca são enviados automaticamente.</string>
     <string name="copy_value">Copiar valor</string>
     <string name="copied_to_clipboard">Copiado para a área de transferência</string>
     <string name="nothing_to_copy">Nenhum valor encontrado</string>

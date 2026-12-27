@@ -153,7 +153,6 @@
     <string name="sort_by_most_recently_used">Op onlangs gebruikt</string>
     <string name="sort_by_name">Op naam</string>
     <string name="sort">Sorteren</string>
-    <string name="report_error">Fout melden</string>
     <string name="on_google_play">in Google Play</string>
     <string name="rate_this_app">Beoordeel deze app</string>
     <string name="and_data_usage">en gegevensgebruik</string>
@@ -288,11 +287,6 @@
     <string name="cardWithNumber">Kaart <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kaart <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Draai niet je telefoon, dit annuleert de actie</string>
-    <string name="acra_catima_has_crashed">Sorry, <xliff:g id="app_name">%s</xliff:g> is gecrasht. Je kunt ons helpen dit op te lossen door een foutrapport te sturen.</string>
-    <string name="acra_explain_crash">Voeg als het kan wat meer details toe over wat je aan het doen was:</string>
-    <string name="acra_crash_email_subject"><xliff:g id="app_name">%s</xliff:g> foutrapport</string>
-    <string name="pref_enable_acra">Vraag om foutrapporten te versturen</string>
-    <string name="pref_enable_acra_summary">Als dit aanstaat, zal je gevraagd worden om foutrapporten te sturen als de app crasht. Dit zal nooit automatisch gebeuren.</string>
     <string name="nothing_to_copy">Geen waarde gevonden</string>
     <string name="copied_to_clipboard">Gekopieerd naar klembord</string>
     <string name="copy_value">Kopieer waarde</string>

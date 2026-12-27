@@ -30,7 +30,7 @@ import protect.card_locker.contentprovider.CardsContentProvider;
 public class DBHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "Catima.db";
     public static final int ORIGINAL_DATABASE_VERSION = 1;
-    public static final int DATABASE_VERSION = 22;
+    public static final int DATABASE_VERSION = 23;
     public static final String WEB_CARD_CONFIG_TABLE = "web_card_config";
     public static final String API_CARD_CONFIG_TABLE = "api_card_config";
     public static final String APP_CARD_CONFIG_TABLE = "app_card_config";
@@ -67,6 +67,8 @@ public class DBHelper extends SQLiteOpenHelper {
         public static final String ZOOM_LEVEL_WIDTH = "zoomlevelwidth";
         public static final String ARCHIVE_STATUS = "archive";
         public static final String KIND = "kind";
+        public static final String ICON = "icon";
+        public static final String ORDER_ID = "orderId";
     }
 
     public static class LoyaltyCardDbIdsGroups {
@@ -87,7 +89,8 @@ public class DBHelper extends SQLiteOpenHelper {
         LastAdded,
         LastUsed,
         ValidFrom,
-        Expiry
+        Expiry,
+        Manual
     }
 
     public enum LoyaltyCardOrderDirection {
@@ -132,6 +135,8 @@ public class DBHelper extends SQLiteOpenHelper {
                 LoyaltyCardDbIds.ZOOM_LEVEL + " INTEGER DEFAULT '" + DEFAULT_ZOOM_LEVEL + "', " +
                 LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH + " INTEGER DEFAULT '" + DEFAULT_ZOOM_LEVEL_WIDTH + "', " +
                 LoyaltyCardDbIds.ARCHIVE_STATUS + " INTEGER DEFAULT '0', " +
+                LoyaltyCardDbIds.ICON + " TEXT, " +
+                LoyaltyCardDbIds.ORDER_ID + " INTEGER, " +
                 LoyaltyCardDbIds.KIND + " INTEGER NOT NULL DEFAULT 0 )");
 
         // create associative table for cards in groups
@@ -537,6 +542,13 @@ public class DBHelper extends SQLiteOpenHelper {
                     + " ADD COLUMN stop_selectors TEXT NOT NULL DEFAULT '[]'");
         }
 
+        if (oldVersion < 23 && newVersion >= 23) {
+            db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE
+                    + " ADD COLUMN " + LoyaltyCardDbIds.ICON + " TEXT");
+            db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE
+                    + " ADD COLUMN " + LoyaltyCardDbIds.ORDER_ID + " INTEGER");
+        }
+
     }
 
     public static Set<String> imageFiles(Context context, final SQLiteDatabase database) {
@@ -601,6 +613,17 @@ public class DBHelper extends SQLiteOpenHelper {
             final String barcodeId, final CatimaBarcode barcodeType, final @NonNull Charset barcodeEncoding,
             final Integer headerColor,
             final int starStatus, final Long lastUsed, final int archiveStatus) {
+        return insertLoyaltyCard(database, context, store, note, validFrom, expiry, balance, balanceType,
+                cardId, barcodeId, barcodeType, barcodeEncoding, headerColor, starStatus, lastUsed,
+                archiveStatus, null);
+    }
+
+    public static long insertLoyaltyCard(
+            final SQLiteDatabase database, final Context context, final String store, final String note, final Date validFrom,
+            final Date expiry, final BigDecimal balance, final Currency balanceType, final String cardId,
+            final String barcodeId, final CatimaBarcode barcodeType, final @NonNull Charset barcodeEncoding,
+            final Integer headerColor,
+            final int starStatus, final Long lastUsed, final int archiveStatus, @Nullable final String icon) {
         database.beginTransaction();
 
         // Card
@@ -619,6 +642,7 @@ public class DBHelper extends SQLiteOpenHelper {
         contentValues.put(LoyaltyCardDbIds.STAR_STATUS, starStatus);
         contentValues.put(LoyaltyCardDbIds.LAST_USED, lastUsed != null ? lastUsed : Utils.getUnixTime());
         contentValues.put(LoyaltyCardDbIds.ARCHIVE_STATUS, archiveStatus);
+        contentValues.put(LoyaltyCardDbIds.ICON, icon);
         long id = database.insert(LoyaltyCardDbIds.TABLE, null, contentValues);
 
         // FTS
@@ -639,6 +663,18 @@ public class DBHelper extends SQLiteOpenHelper {
             final CatimaBarcode barcodeType, final @NonNull Charset barcodeEncoding,
             final Integer headerColor, final int starStatus,
             final Long lastUsed, final int archiveStatus) {
+        return insertLoyaltyCard(database, context, id, store, note, validFrom, expiry, balance,
+                balanceType, cardId, barcodeId, barcodeType, barcodeEncoding, headerColor, starStatus,
+                lastUsed, archiveStatus, null);
+    }
+
+    public static long insertLoyaltyCard(
+            final SQLiteDatabase database, final Context context, final int id, final String store, final String note,
+            final Date validFrom, final Date expiry, final BigDecimal balance,
+            final Currency balanceType, final String cardId, final String barcodeId,
+            final CatimaBarcode barcodeType, final @NonNull Charset barcodeEncoding,
+            final Integer headerColor, final int starStatus,
+            final Long lastUsed, final int archiveStatus, @Nullable final String icon) {
         database.beginTransaction();
 
         // Card
@@ -658,6 +694,7 @@ public class DBHelper extends SQLiteOpenHelper {
         contentValues.put(LoyaltyCardDbIds.STAR_STATUS, starStatus);
         contentValues.put(LoyaltyCardDbIds.LAST_USED, lastUsed != null ? lastUsed : Utils.getUnixTime());
         contentValues.put(LoyaltyCardDbIds.ARCHIVE_STATUS, archiveStatus);
+        contentValues.put(LoyaltyCardDbIds.ICON, icon);
         database.insert(LoyaltyCardDbIds.TABLE, null, contentValues);
 
         // FTS
@@ -678,6 +715,18 @@ public class DBHelper extends SQLiteOpenHelper {
             final CatimaBarcode barcodeType, final @NonNull Charset barcodeEncoding,
             final Integer headerColor, final int starStatus,
             final Long lastUsed, final int archiveStatus) {
+        return updateLoyaltyCard(database, context, id, store, note, validFrom, expiry, balance,
+                balanceType, cardId, barcodeId, barcodeType, barcodeEncoding, headerColor, starStatus,
+                lastUsed, archiveStatus, null);
+    }
+
+    public static boolean updateLoyaltyCard(
+            SQLiteDatabase database, final Context context, final int id, final String store, final String note,
+            final Date validFrom, final Date expiry, final BigDecimal balance,
+            final Currency balanceType, final String cardId, final String barcodeId,
+            final CatimaBarcode barcodeType, final @NonNull Charset barcodeEncoding,
+            final Integer headerColor, final int starStatus,
+            final Long lastUsed, final int archiveStatus, @Nullable final String icon) {
         database.beginTransaction();
 
         // Card
@@ -696,6 +745,7 @@ public class DBHelper extends SQLiteOpenHelper {
         contentValues.put(LoyaltyCardDbIds.STAR_STATUS, starStatus);
         contentValues.put(LoyaltyCardDbIds.LAST_USED, lastUsed != null ? lastUsed : Utils.getUnixTime());
         contentValues.put(LoyaltyCardDbIds.ARCHIVE_STATUS, archiveStatus);
+        contentValues.put(LoyaltyCardDbIds.ICON, icon);
 
         int rowsUpdated = database.update(LoyaltyCardDbIds.TABLE, contentValues,
                 whereAttrs(LoyaltyCardDbIds.ID), withArgs(id));
@@ -849,6 +899,7 @@ public class DBHelper extends SQLiteOpenHelper {
         database.delete(WEB_CARD_CONFIG_TABLE, whereAttrs(CONFIG_CARD_ID), withArgs(id));
         database.delete(API_CARD_CONFIG_TABLE, whereAttrs(CONFIG_CARD_ID), withArgs(id));
         database.delete(APP_CARD_CONFIG_TABLE, whereAttrs(CONFIG_CARD_ID), withArgs(id));
+        protect.card_locker.webauth.WebAuthStore.delete(context, id);
 
         // Also wipe card images associated with this card
         for (ImageLocationType imageLocationType : ImageLocationType.values()) {
@@ -1062,6 +1113,28 @@ public class DBHelper extends SQLiteOpenHelper {
         return groupsChanged > 0;
     }
 
+    public static boolean reorderCards(SQLiteDatabase database, final Context context, final List<Integer> orderedIds) {
+        int order = 0;
+        int cardsChanged = 0;
+        database.beginTransaction();
+        try {
+            for (Integer cardId : orderedIds) {
+                ContentValues contentValues = new ContentValues();
+                contentValues.put(LoyaltyCardDbIds.ORDER_ID, order);
+                cardsChanged += database.update(LoyaltyCardDbIds.TABLE, contentValues,
+                        whereAttrs(LoyaltyCardDbIds.ID), withArgs(cardId));
+                order++;
+            }
+            database.setTransactionSuccessful();
+        } finally {
+            database.endTransaction();
+        }
+        if (cardsChanged > 0) {
+            notifyChange(database, context, CardsContentProvider.CARDS_URI);
+        }
+        return cardsChanged > 0;
+    }
+
     public static Group getGroup(SQLiteDatabase database, final String groupName) {
         Cursor data = database.query(LoyaltyCardDbGroups.TABLE, null,
                 whereAttrs(LoyaltyCardDbGroups.ID), withArgs(groupName), null, null, null);
@@ -1240,6 +1313,10 @@ public class DBHelper extends SQLiteOpenHelper {
 
         if (order == LoyaltyCardOrder.Expiry) {
             return LoyaltyCardDbIds.EXPIRY;
+        }
+
+        if (order == LoyaltyCardOrder.Manual) {
+            return LoyaltyCardDbIds.ORDER_ID;
         }
 
         throw new IllegalArgumentException("Unknown order " + order);
