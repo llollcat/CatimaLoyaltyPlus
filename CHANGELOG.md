@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased (Android) - 1012
+## v1.0.0 (Android) - 1012 (2026-12-27)
 
+- Initial Catima Plus release
+- Add WEB, API and APP card kinds with WebView login backup and restore
+- Add card icon templates, app launcher icons and image overrides
+- Add manual card sorting, Material 3 card colors and screen brightness boost
+- Add floating Catima Plus shortcut over selected apps
 - Fix card not being removed from recently used when removing while viewing
 
 ## v2.46.1 (Android) - 1010 (2026-11-25)

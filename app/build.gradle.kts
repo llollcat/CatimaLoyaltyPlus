@@ -18,8 +18,8 @@ android {
         applicationId = "me.hackerchick.catima"
         minSdk = 23
         targetSdk = 37
-        versionCode = 1010
-        versionName = "2.46.1"
+        versionCode = 1012
+        versionName = "1.0.0"
 
         vectorDrawables.useSupportLibrary = true
 
