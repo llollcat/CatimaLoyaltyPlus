@@ -1,12 +1,17 @@
 package protect.card_locker;
 
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.core.content.FileProvider;
 
+import java.io.File;
+import java.io.IOException;
 import java.io.InvalidObjectException;
 import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
@@ -20,7 +25,11 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 
+import protect.card_locker.importexport.CardExportHelper;
+import protect.card_locker.importexport.ImportExportResultType;
+
 public class ImportURIHelper {
+    private static final String TAG = "Catima";
     private static final String STORE = DBHelper.LoyaltyCardDbIds.STORE;
     private static final String NOTE = DBHelper.LoyaltyCardDbIds.NOTE;
     private static final String VALID_FROM = DBHelper.LoyaltyCardDbIds.VALID_FROM;
@@ -219,7 +228,60 @@ public class ImportURIHelper {
         return uriBuilder.build();
     }
 
+    static boolean shouldShareSingleCardAsZip(List<LoyaltyCard> loyaltyCards) {
+        return loyaltyCards.size() == 1 && loyaltyCards.get(0).kind != CardKind.CODE;
+    }
+
+    static Intent buildZipShareIntent(Uri uri, String label) {
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+        sendIntent.setType(CardExportHelper.EXPORT_MIME_TYPE);
+        sendIntent.putExtra(Intent.EXTRA_STREAM, uri);
+        sendIntent.setClipData(ClipData.newRawUri(label, uri));
+        sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return sendIntent;
+    }
+
+    private void shareCardZip(LoyaltyCard loyaltyCard) {
+        File tempFile;
+        try {
+            tempFile = File.createTempFile("catima_card_" + loyaltyCard.id + "_", ".zip", context.getCacheDir());
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to create temporary export file", e);
+            Toast.makeText(context, R.string.exportFailed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        CardExportHelper.exportCardToFileAsync(context, tempFile, loyaltyCard.id, result -> {
+            if (result.resultType() != ImportExportResultType.Success) {
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
+                Toast.makeText(context, R.string.exportFailed, Toast.LENGTH_LONG).show();
+                return;
+            }
+            try {
+                Uri uri = FileProvider.getUriForFile(context, context.getPackageName(), tempFile);
+                Intent sendIntent = buildZipShareIntent(uri, tempFile.getName());
+                startShareChooser(sendIntent);
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to share exported card", e);
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
+                Toast.makeText(context, R.string.exportFailed, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void startShareChooser(Intent sendIntent) {
+        Intent shareIntent = Intent.createChooser(sendIntent, null);
+        shareIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        context.startActivity(shareIntent);
+    }
+
     public void startShareIntent(List<LoyaltyCard> loyaltyCards) throws UnsupportedEncodingException {
+        if (shouldShareSingleCardAsZip(loyaltyCards)) {
+            shareCardZip(loyaltyCards.get(0));
+            return;
+        }
+
         List<LoyaltyCard> barcodeCards = new ArrayList<>();
         for (LoyaltyCard loyaltyCard : loyaltyCards) {
             if (loyaltyCard.kind == CardKind.CODE) {
@@ -260,8 +322,6 @@ public class ImportURIHelper {
         sendIntent.putExtra(Intent.EXTRA_TEXT, text.toString());
         sendIntent.setType("text/plain");
 
-        Intent shareIntent = Intent.createChooser(sendIntent, null);
-        shareIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        context.startActivity(shareIntent);
+        startShareChooser(sendIntent);
     }
 }

@@ -1,5 +1,6 @@
 package protect.card_locker.cardview;
 
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -9,6 +10,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.nfc.NfcAdapter;
 import android.os.Build;
 import android.os.Bundle;
@@ -32,6 +34,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
@@ -54,6 +58,8 @@ import java.util.List;
 import protect.card_locker.*;
 import protect.card_locker.cardimageview.LoyaltyCardImageViewActivity;
 import protect.card_locker.databinding.LoyaltyCardViewLayoutBinding;
+import protect.card_locker.importexport.CardExportHelper;
+import protect.card_locker.importexport.ImportExportResultType;
 import protect.card_locker.preferences.Settings;
 import protect.card_locker.preferences.SettingsActivity;
 import protect.card_locker.shared.ForegroundColorHelper;
@@ -87,6 +93,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     ImageView barcodeRenderTarget;
     LoyaltyCardImageNavigator cardNavigator = new LoyaltyCardImageNavigator(new ArrayList<>(), 0);
     private LoyaltyCardMainImageRenderer mainImageRenderer;
+    private ActivityResultLauncher<Intent> exportCardLauncher;
     private final LoyaltyCardViewDialogs dialogs = new LoyaltyCardViewDialogs();
     // Used only to seed the first navigator after recreation, before card data has been reloaded.
     private Integer restoredImageIndex = null;
@@ -239,6 +246,21 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         }
 
         extractIntentFields(getIntent());
+
+        exportCardLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    Uri uri = result.getResultCode() == RESULT_OK && result.getData() != null
+                            ? result.getData().getData() : null;
+                    if (uri == null) {
+                        return;
+                    }
+                    CardExportHelper.exportCardToUriAsync(getApplicationContext(), uri, loyaltyCardId, exportResult -> {
+                        int message = exportResult.resultType() == ImportExportResultType.Success
+                                ? R.string.exportSuccessful : R.string.exportFailed;
+                        Toast.makeText(getApplicationContext(), message, Toast.LENGTH_LONG).show();
+                    });
+                });
 
         database = new DBHelper(this).getWritableDatabase();
         importURIHelper = new ImportURIHelper(this);
@@ -787,6 +809,15 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
             } catch (UnsupportedEncodingException e) {
                 Toast.makeText(LoyaltyCardViewActivity.this, R.string.failedGeneratingShareURL, Toast.LENGTH_LONG).show();
                 e.printStackTrace();
+            }
+
+            return true;
+        } else if (id == R.id.action_export_card) {
+            try {
+                exportCardLauncher.launch(CardExportHelper.createExportCardDocumentIntent(loyaltyCardId));
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(LoyaltyCardViewActivity.this, R.string.failedOpeningFileManager, Toast.LENGTH_LONG).show();
+                Log.e(TAG, "No activity found to handle intent", e);
             }
 
             return true;

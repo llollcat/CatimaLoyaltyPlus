@@ -6,10 +6,16 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import static org.robolectric.Shadows.shadowOf;
+
 import android.content.Context;
+import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.net.Uri;
+
+import androidx.core.content.IntentCompat;
 
 import com.google.zxing.BarcodeFormat;
 
@@ -22,6 +28,7 @@ import org.robolectric.RuntimeEnvironment;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,6 +37,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import protect.card_locker.importexport.CardExportHelper;
 import protect.card_locker.importexport.DataFormat;
 import protect.card_locker.importexport.ImportExportResult;
 import protect.card_locker.importexport.ImportExportResultType;
@@ -295,6 +303,150 @@ public class UnifiedExportImportTest {
         assertEquals("https://remap.example/start", config.startUrl);
         assertNotNull(WebAuthStore.load(context, imported.id));
         assertNotNull(WebAuthStore.load(context, (int) originalId));
+    }
+
+    @Test
+    public void singleCardExportRoundTripsAllCardKindsWithFullData() throws Exception {
+        Bitmap image = BitmapFactory.decodeStream(getClass().getResourceAsStream("example-front.jpg"));
+        assertNotNull(image);
+
+        String[] icons = {"template:code", "template:web", "template:api", "template:app"};
+        CardKind[] kinds = CardKind.values();
+        for (int i = 0; i < kinds.length; i++) {
+            CardKind kind = kinds[i];
+            String store = "Single " + kind.name();
+            String icon = icons[i];
+            int id;
+            if (kind == CardKind.CODE) {
+                id = (int) DBHelper.insertLoyaltyCard(database, context, store, "note",
+                        null, null, new java.math.BigDecimal("5"), null, "12345", null,
+                        CatimaBarcode.fromBarcode(BarcodeFormat.QR_CODE), StandardCharsets.UTF_8,
+                        1, 0, null, 0);
+                TypedCardStore.updateImportedCardDetails(database, id, kind, 100, 100, icon);
+            } else {
+                LoyaltyCard card = newCard(store);
+                card.icon = icon;
+                if (kind == CardKind.WEB) {
+                    id = (int) TypedCardStore.insertWebCard(database, context, card,
+                            new WebCardConfig(0, "https://single.example/start", "https://single.example/entry",
+                                    Collections.singletonList("div.keep"), Collections.singletonList("div.block"),
+                                    Collections.singletonList("span.stop")));
+                } else if (kind == CardKind.API) {
+                    id = (int) TypedCardStore.insertApiCard(database, context, card,
+                            new ApiCardConfig(0, "raw-api", "JSON_PATH", "$.code", "QR_CODE"));
+                } else {
+                    id = (int) TypedCardStore.insertAppCard(database, context, card,
+                            new AppCardConfig(0, "intent:#Intent;action=android.intent.action.VIEW;end"));
+                }
+            }
+            DBHelper.insertGroup(database, context, "Single Group");
+            DBHelper.setLoyaltyCardGroups(database, context, id,
+                    Collections.singletonList(DBHelper.getGroup(database, "Single Group")));
+            Utils.saveCardImage(context, image, id, ImageLocationType.front);
+            String origin = "https://" + kind.name().toLowerCase() + ".example";
+            WebAuthStore.save(context, id, snapshot(origin));
+
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            assertEquals(ImportExportResultType.Success, MultiFormatExporter.exportCard(
+                    context, database, output, DataFormat.Catima, null, id).resultType());
+
+            reopenDatabase();
+
+            assertEquals(ImportExportResultType.Success, MultiFormatImporter.importData(
+                    context, database, new ByteArrayInputStream(output.toByteArray()),
+                    DataFormat.Catima, null).resultType());
+            assertEquals(1, DBHelper.getLoyaltyCardCount(database));
+            LoyaltyCard imported = DBHelper.getLoyaltyCard(context, database, id);
+            assertNotNull(imported);
+            assertEquals(kind, imported.kind);
+            assertEquals(store, imported.store);
+            assertEquals(icon, imported.icon);
+            assertEquals(Collections.singletonList("Single Group"),
+                    groupNames(DBHelper.getLoyaltyCardGroups(database, id)));
+            assertNotNull(Utils.retrieveCardImage(context, id, ImageLocationType.front));
+            WebAuthSnapshot importedAuth = WebAuthStore.load(context, id);
+            assertNotNull(importedAuth);
+            assertEquals(origin, importedAuth.origin);
+            if (kind == CardKind.WEB) {
+                WebCardConfig config = TypedCardStore.getWebConfig(database, id);
+                assertNotNull(config);
+                assertEquals("https://single.example/start", config.startUrl);
+                assertEquals("https://single.example/entry", config.entryUrl);
+            } else if (kind == CardKind.API) {
+                ApiCardConfig config = TypedCardStore.getApiConfig(database, id);
+                assertNotNull(config);
+                assertEquals("raw-api", config.requestBlob);
+                assertEquals("$.code", config.extractExpr);
+            } else if (kind == CardKind.APP) {
+                AppCardConfig config = TypedCardStore.getAppConfig(database, id);
+                assertNotNull(config);
+                assertEquals("intent:#Intent;action=android.intent.action.VIEW;end", config.intentUri);
+            }
+        }
+    }
+
+    @Test
+    public void shareUsesTextForCodeAndZipForTypedCards() throws Exception {
+        LoyaltyCard code = newCard("Code share");
+        code.id = 1;
+        code.kind = CardKind.CODE;
+        code.cardId = "12345";
+        code.barcodeEncoding = StandardCharsets.ISO_8859_1;
+        assertFalse(ImportURIHelper.shouldShareSingleCardAsZip(Collections.singletonList(code)));
+
+        LoyaltyCard web = newCard("Web share");
+        web.kind = CardKind.WEB;
+        LoyaltyCard api = newCard("Api share");
+        api.kind = CardKind.API;
+        LoyaltyCard app = newCard("App share");
+        app.kind = CardKind.APP;
+        assertTrue(ImportURIHelper.shouldShareSingleCardAsZip(Collections.singletonList(web)));
+        assertTrue(ImportURIHelper.shouldShareSingleCardAsZip(Collections.singletonList(api)));
+        assertTrue(ImportURIHelper.shouldShareSingleCardAsZip(Collections.singletonList(app)));
+        assertFalse(ImportURIHelper.shouldShareSingleCardAsZip(Arrays.asList(code, web)));
+
+        new ImportURIHelper(context).startShareIntent(Collections.singletonList(code));
+        Intent chooser = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
+        assertNotNull(chooser);
+        Intent send = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent.class);
+        assertNotNull(send);
+        assertEquals(Intent.ACTION_SEND, send.getAction());
+        assertEquals("text/plain", send.getType());
+        assertTrue(send.getStringExtra(Intent.EXTRA_TEXT).contains("Code share: https://"));
+
+        File zipFile = new File(context.getCacheDir(), "catima_share_test.zip");
+        Uri uri = Uri.parse("content://" + context.getPackageName() + "/cachePath/" + zipFile.getName());
+        Intent zipSend = ImportURIHelper.buildZipShareIntent(uri, zipFile.getName());
+        assertEquals(Intent.ACTION_SEND, zipSend.getAction());
+        assertEquals("application/zip", zipSend.getType());
+        assertEquals(uri, IntentCompat.getParcelableExtra(zipSend, Intent.EXTRA_STREAM, Uri.class));
+        assertNotNull(zipSend.getClipData());
+        assertEquals(uri, zipSend.getClipData().getItemAt(0).getUri());
+        assertTrue((zipSend.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+    }
+
+    @Test
+    public void cardExportHelperWritesTypedCardZip() throws Exception {
+        LoyaltyCard card = newCard("Helper Web");
+        card.icon = "template:coffee";
+        long id = TypedCardStore.insertWebCard(database, context, card,
+                new WebCardConfig(0, "https://helper.example/start", null,
+                        Collections.singletonList("div.a"), Collections.emptyList(), Collections.emptyList()));
+
+        File file = File.createTempFile("catima_helper_test", ".zip", context.getCacheDir());
+        try {
+            assertEquals(ImportExportResultType.Success,
+                    CardExportHelper.exportCardToFile(context, file, (int) id).resultType());
+            assertTrue(file.length() > 0);
+            Uri uri = Uri.parse("content://" + context.getPackageName() + "/cachePath/" + file.getName());
+            Intent send = ImportURIHelper.buildZipShareIntent(uri, file.getName());
+            assertEquals("application/zip", send.getType());
+            assertEquals(uri, IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri.class));
+            assertNotNull(send.getClipData());
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
     }
 
     private List<LoyaltyCard> allCards() {

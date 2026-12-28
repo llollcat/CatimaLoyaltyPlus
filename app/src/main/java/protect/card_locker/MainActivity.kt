@@ -12,9 +12,11 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.util.TypedValue
+import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -38,10 +40,8 @@ import protect.card_locker.DBHelper.LoyaltyCardOrder
 import protect.card_locker.DBHelper.LoyaltyCardOrderDirection
 import protect.card_locker.LoyaltyCardCursorAdapter.CardAdapterListener
 import protect.card_locker.cardview.LoyaltyCardViewActivity
-import protect.card_locker.importexport.DataFormat
-import protect.card_locker.importexport.ImportExportResult
+import protect.card_locker.importexport.CardExportHelper
 import protect.card_locker.importexport.ImportExportResultType
-import protect.card_locker.importexport.MultiFormatExporter
 import protect.card_locker.databinding.ContentMainBinding
 import protect.card_locker.databinding.MainActivityBinding
 import protect.card_locker.databinding.SortingOptionBinding
@@ -50,6 +50,7 @@ import protect.card_locker.preferences.SettingsActivity
 import protect.card_locker.wearos.WearSyncPermissionRequester
 import java.io.UnsupportedEncodingException
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,6 +79,10 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private lateinit var mExportCardLauncher: ActivityResultLauncher<Intent>
     private var mExportCardId: Int = -1
     private lateinit var mItemTouchHelper: ItemTouchHelper
+    private lateinit var mGroupSwipeDetector: GestureDetector
+    private var mGroupSwipeThresholdPx = 0f
+    private var mLastSwipeEventTime = Long.MIN_VALUE
+    private var mLastSwipeAction = -1
 
     private val mCurrentActionModeCallback: ActionMode.Callback = object : ActionMode.Callback {
         override fun onCreateActionMode(inputMode: ActionMode, inputMenu: Menu?): Boolean {
@@ -115,11 +120,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                     require(mAdapter.selectedItemCount == 1) { "Cannot export more than 1 card at a time" }
                     val selectedCard = mAdapter.getSelectedItems()[0]
                     mExportCardId = selectedCard.id
-                    val exportIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "application/zip"
-                        putExtra(Intent.EXTRA_TITLE, "catima_card_${selectedCard.id}.zip")
-                    }
+                    val exportIntent = CardExportHelper.createExportCardDocumentIntent(selectedCard.id)
                     try {
                         mExportCardLauncher.launch(exportIntent)
                     } catch (e: ActivityNotFoundException) {
@@ -371,6 +372,60 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         mItemTouchHelper = ItemTouchHelper(dragCallback)
         mItemTouchHelper.attachToRecyclerView(contentMainBinding.list)
 
+        mGroupSwipeThresholdPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            GROUP_SWIPE_THRESHOLD_DP.toFloat(),
+            resources.displayMetrics
+        )
+        mGroupSwipeDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                if (e1 == null || !canSwipeGroups()) {
+                    return false
+                }
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (abs(dx) < mGroupSwipeThresholdPx) {
+                    return false
+                }
+                if (abs(dx) <= abs(dy) * GROUP_SWIPE_DIRECTION_RATIO) {
+                    return false
+                }
+                if (abs(velocityX) <= abs(velocityY)) {
+                    return false
+                }
+                val currentIndex = groupsTabLayout.selectedTabPosition
+                if (currentIndex < 0) {
+                    return false
+                }
+                val newIndex = if (dx < 0) currentIndex + 1 else currentIndex - 1
+                val tab = groupsTabLayout.getTabAt(newIndex) ?: return false
+                groupsTabLayout.selectTab(tab)
+                return true
+            }
+        })
+
+        contentMainBinding.list.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                observeGroupSwipe(e)
+                return false
+            }
+
+            override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) {
+                observeGroupSwipe(e)
+            }
+
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+            }
+        })
+
+        contentMainBinding.root.setOnTouchListener { _, event ->
+            if (!canSwipeGroups()) {
+                return@setOnTouchListener false
+            }
+            observeGroupSwipe(event)
+            true
+        }
+
         mBarcodeScannerLauncher = registerForActivityResult(
             StartActivityForResult(),
             ActivityResultCallback registerForActivityResult@{ result: ActivityResult? ->
@@ -404,7 +459,14 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             val cardId = mExportCardId
             mExportCardId = -1
             if (uri != null && cardId >= 0) {
-                exportSingleCard(uri, cardId)
+                CardExportHelper.exportCardToUriAsync(applicationContext, uri, cardId) { result ->
+                    val message = if (result.resultType() == ImportExportResultType.Success) {
+                        R.string.exportSuccessful
+                    } else {
+                        R.string.exportFailed
+                    }
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                }
             }
         }
 
@@ -936,44 +998,29 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         }
     }
 
-    private fun exportSingleCard(uri: Uri, cardId: Int) {
-        lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                try {
-                    val output = contentResolver.openOutputStream(uri)
-                    if (output == null) {
-                        return@withContext ImportExportResult(
-                            ImportExportResultType.GenericFailure,
-                            "No output stream"
-                        )
-                    }
-                    output.use { stream ->
-                        val database = DBHelper(applicationContext).writableDatabase
-                        try {
-                            MultiFormatExporter.exportCard(
-                                applicationContext,
-                                database,
-                                stream,
-                                DataFormat.Catima,
-                                null,
-                                cardId
-                            )
-                        } finally {
-                            database.close()
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to export card", e)
-                    ImportExportResult(ImportExportResultType.GenericFailure, e.toString())
-                }
-            }
-            val message = if (result.resultType() == ImportExportResultType.Success) {
-                R.string.exportSuccessful
-            } else {
-                R.string.exportFailed
-            }
-            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+    private fun canSwipeGroups(): Boolean {
+        if (mCurrentActionMode != null) {
+            return false
         }
+        if (mAdapter.dragCards != null) {
+            return false
+        }
+        if (!::groupsTabLayout.isInitialized || !::mAdapter.isInitialized) {
+            return false
+        }
+        if (groupsTabLayout.visibility != View.VISIBLE || groupsTabLayout.tabCount <= 1) {
+            return false
+        }
+        return true
+    }
+
+    private fun observeGroupSwipe(event: MotionEvent) {
+        if (event.eventTime == mLastSwipeEventTime && event.actionMasked == mLastSwipeAction) {
+            return
+        }
+        mLastSwipeEventTime = event.eventTime
+        mLastSwipeAction = event.actionMasked
+        mGroupSwipeDetector.onTouchEvent(event)
     }
 
     override fun onRowLongClicked(inputPosition: Int) {
@@ -1120,5 +1167,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         private const val MEDIUM_SCALE_FACTOR_DIP = 460
         const val STATE_SEARCH_QUERY: String = "SEARCH_QUERY"
         const val EXTRA_OPEN_CARD_ID: String = "open_card_id"
+        private const val GROUP_SWIPE_THRESHOLD_DP = 80
+        private const val GROUP_SWIPE_DIRECTION_RATIO = 1.5f
     }
 }
