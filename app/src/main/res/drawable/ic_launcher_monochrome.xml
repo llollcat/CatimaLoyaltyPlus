@@ -33,4 +33,8 @@
         android:pathData="M73,52C73.83,52 74.5,52.67 74.5,53.5C74.5,54.33 73.83,55 73,55H61.5C60.67,55 60,54.33 60,53.5C60,52.67 60.67,52 61.5,52H73Z"
         android:fillColor="#000000"/>
   </group>
+  <path
+      android:fillType="evenOdd"
+      android:pathData="M75,27A6,6 0,0 1,75 39A6,6 0,0 1,75 27ZM74.25,29.5H75.75V32.25H78.5V33.75H75.75V36.5H74.25V33.75H71.5V32.25H74.25V29.5Z"
+      android:fillColor="#000000"/>
 </vector>

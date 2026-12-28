@@ -56,4 +56,12 @@
         android:pathData="M78,55C78.55,55 79,54.55 79,54C79,53.45 78.55,53 78,53H62C61.45,53 61,53.45 61,54C61,54.55 61.45,55 62,55H78Z"
         android:fillColor="#8A0F0F"/>
   </group>
+  <path
+      android:pathData="M75,27A6,6 0,0 1,75 39A6,6 0,0 1,75 27Z"
+      android:fillColor="#FFC857"/>
+  <path
+      android:pathData="M75,29.5V36.5M71.5,33H78.5"
+      android:strokeColor="#1F4262"
+      android:strokeWidth="2.1"
+      android:strokeLineCap="round"/>
 </vector>

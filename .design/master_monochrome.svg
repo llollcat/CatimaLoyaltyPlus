@@ -15,4 +15,5 @@
 <path d="M176.889 214L132 234" stroke="black" stroke-width="12" stroke-linecap="round"/>
 <path d="M292 234L245.778 214" stroke="black" stroke-width="12" stroke-linecap="round"/>
 <path d="M246 214H292" stroke="black" stroke-width="12" stroke-linecap="round"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M328 72A32 32 0 1 1 328 136A32 32 0 1 1 328 72ZM324 85.3333H332V100H346.6667V108H332V122.6667H324V108H309.3333V100H324V85.3333Z" fill="black"/>
 </svg>

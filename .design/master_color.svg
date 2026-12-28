@@ -24,6 +24,8 @@
 <path d="M168 216L104 240" stroke="#8A0F0F" stroke-width="8" stroke-linecap="round"/>
 <path d="M312 240L248 216" stroke="#8A0F0F" stroke-width="8" stroke-linecap="round"/>
 <path d="M248 216H312" stroke="#8A0F0F" stroke-width="8" stroke-linecap="round"/>
+<circle cx="328" cy="104" r="32" fill="#FFC857"/>
+<path d="M328 85.3333V122.6667M309.3333 104H346.6667" stroke="#1F4262" stroke-width="11.2" stroke-linecap="round"/>
 <defs>
 <filter id="filter0_d_39_7" x="166" y="72.5049" width="153.663" height="110.908" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
