@@ -10,6 +10,8 @@ kotlin {
     jvmToolchain(21)
 }
 
+val releaseVersion = providers.gradleProperty("releaseVersion").orNull
+
 android {
     namespace = "protect.card_locker"
     compileSdk = 37
@@ -19,7 +21,7 @@ android {
         minSdk = 23
         targetSdk = 37
         versionCode = 1013
-        versionName = "1.0.1"
+        versionName = releaseVersion ?: "1.1.0"
 
         vectorDrawables.useSupportLibrary = true
 

@@ -57,32 +57,27 @@ jobs:
             echo "Invalid release tag: $tag"
             exit 1
           fi
-          if [ "$target" = "android" ]; then
-            version="$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | head -n 1)"
-            if [ "$tag" != "v$version" ]; then
-              echo "Release tag $tag does not match app versionName $version"
-              exit 1
-            fi
-          else
-            version="$(grep -oP 'versionName = "\K[^"]+' wear/build.gradle.kts | head -n 1)"
-            version="${version% Wear OS}"
-            if [ "$tag" != "v$version-wearos" ] && [ "$tag" != "v$version" ]; then
-              echo "Release tag $tag does not match wear versionName $version"
-              exit 1
-            fi
+          version="${tag#v}"
+          if [ "$target" = "wear" ]; then
+            version="${version%-wearos}"
+          fi
+          if [ -z "$version" ]; then
+            echo "Release tag $tag has no version"
+            exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "target=$target" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: set up OpenJDK 25
         run: |
           sudo apt-get update
           sudo apt-get install -y openjdk-25-jdk-headless
       - name: Build Android release APK
         if: steps.params.outputs.target == 'android'
-        run: ./gradlew assembleFossRelease
+        run: ./gradlew assembleFossRelease -PreleaseVersion="${{ steps.params.outputs.version }}"
       - name: Build Wear OS release APK
         if: steps.params.outputs.target == 'wear'
-        run: ./gradlew :wear:assembleRelease
+        run: ./gradlew :wear:assembleRelease -PreleaseVersion="${{ steps.params.outputs.version }}"
       - name: Decode signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

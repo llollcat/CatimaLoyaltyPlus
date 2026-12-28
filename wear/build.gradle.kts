@@ -7,6 +7,8 @@ kotlin {
     jvmToolchain(21)
 }
 
+val releaseVersion = providers.gradleProperty("releaseVersion").orNull
+
 android {
     namespace = "com.llollcat.catimaplus.wear"
     compileSdk = 37
@@ -16,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 202
-        versionName = "1.1.0 Wear OS"
+        versionName = releaseVersion?.let { "$it Wear OS" } ?: "1.1.0 Wear OS"
     }
 
     buildTypes {
