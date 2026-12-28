@@ -70,7 +70,7 @@ public final class WebAuthStorage {
             payload.put("localStorage", storageToJson(snapshot.localStorage));
             payload.put("sessionStorage", storageToJson(snapshot.sessionStorage));
             String json = payload.toString();
-            if (json.getBytes(StandardCharsets.UTF_8).length > WebAuthCrypto.MAX_SNAPSHOT_BYTES) {
+            if (json.getBytes(StandardCharsets.UTF_8).length > WebAuthSnapshot.MAX_SNAPSHOT_BYTES) {
                 throw new WebAuthException("Storage data too large", true);
             }
             return "(function(d){try{var l=d.localStorage,s=d.sessionStorage;"
@@ -122,7 +122,86 @@ public final class WebAuthStorage {
     }
 
     public static String cookieSetValue(String pair) {
-        return pair + "; Path=/; Secure";
+        return cookieSetValue(pair, true);
+    }
+
+    public static String cookieSetValue(String pair, @Nullable String url) {
+        return cookieSetValue(pair, url != null && url.toLowerCase(java.util.Locale.ROOT).startsWith("https://"));
+    }
+
+    public static String cookieSetValue(String pair, boolean secure) {
+        String lower = pair.toLowerCase(java.util.Locale.ROOT);
+        StringBuilder value = new StringBuilder(pair);
+        if (!secure && lower.contains("; secure")) {
+            String cleaned = value.toString().replaceAll("(?i);\\s*secure\\b", "");
+            value = new StringBuilder(cleaned);
+            lower = cleaned.toLowerCase(java.util.Locale.ROOT);
+        }
+        if (!lower.contains("; path=")) {
+            value.append("; Path=/");
+        }
+        if (secure && !lower.contains("; secure")) {
+            value.append("; Secure");
+        }
+        return value.toString();
+    }
+
+    public static String serializeCookieSnapshot(@Nullable String cookieHeader, @Nullable String url) {
+        StringBuilder builder = new StringBuilder();
+        for (String pair : parseCookiePairs(cookieHeader)) {
+            if (builder.length() > 0) {
+                builder.append('\n');
+            }
+            builder.append(cookieSetValue(pair, url));
+        }
+        return builder.toString();
+    }
+
+    public static List<String> parseCookieEntries(@Nullable String cookies, @Nullable String url) {
+        List<String> entries = new ArrayList<>();
+        if (cookies == null || cookies.trim().isEmpty()) {
+            return entries;
+        }
+        for (String line : cookies.split("\n")) {
+            for (String rawToken : line.split(";")) {
+                String token = rawToken.trim();
+                if (token.isEmpty()) {
+                    continue;
+                }
+                if (isCookieAttribute(token)) {
+                    if (!entries.isEmpty()) {
+                        int last = entries.size() - 1;
+                        entries.set(last, entries.get(last) + "; " + token);
+                    }
+                    continue;
+                }
+                int equals = token.indexOf('=');
+                if (equals <= 0) {
+                    continue;
+                }
+                String name = token.substring(0, equals).trim();
+                String value = token.substring(equals + 1);
+                if (!name.isEmpty() && isCookieToken(name) && !containsControl(value)) {
+                    entries.add(name + "=" + value);
+                }
+            }
+        }
+        List<String> result = new ArrayList<>();
+        for (String entry : entries) {
+            result.add(cookieSetValue(entry, url));
+        }
+        return result;
+    }
+
+    private static boolean isCookieAttribute(String token) {
+        String lower = token.toLowerCase(java.util.Locale.ROOT);
+        return lower.equals("secure")
+                || lower.equals("httponly")
+                || lower.startsWith("path=")
+                || lower.startsWith("domain=")
+                || lower.startsWith("expires=")
+                || lower.startsWith("max-age=")
+                || lower.startsWith("samesite=");
     }
 
     private static LinkedHashMap<String, String> parseStorageObject(
@@ -142,7 +221,7 @@ public final class WebAuthStorage {
             result.put(key, (String) value);
         }
         int bytes = storageToJson(result).toString().getBytes(StandardCharsets.UTF_8).length;
-        if (bytes > WebAuthCrypto.MAX_STORAGE_BYTES) {
+        if (bytes > WebAuthSnapshot.MAX_STORAGE_BYTES) {
             throw new WebAuthException("Storage too large", true);
         }
         return result;

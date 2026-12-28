@@ -105,13 +105,19 @@ public class UnifiedExportImportTest {
                 null, null, new java.math.BigDecimal("5"), null, "12345", null,
                 CatimaBarcode.fromBarcode(BarcodeFormat.QR_CODE), StandardCharsets.UTF_8,
                 1, 0, null, 0);
+        TypedCardStore.updateImportedCardDetails(database, codeId, CardKind.CODE, 100, 100, "template:flight");
         LoyaltyCard webCard = newCard("Web");
+        webCard.icon = "template:coffee";
         long webId = TypedCardStore.insertWebCard(database, context, webCard,
                 new WebCardConfig(0, "https://example.com/start", "https://example.com/entry",
                         Arrays.asList("div.a"), Arrays.asList("header"), Arrays.asList("span.stop")));
-        long apiId = TypedCardStore.insertApiCard(database, context, newCard("Api"),
+        LoyaltyCard apiCard = newCard("Api");
+        apiCard.icon = "template:gift";
+        long apiId = TypedCardStore.insertApiCard(database, context, apiCard,
                 new ApiCardConfig(0, "raw-api-blob", "JSON_PATH", "$.code", "QR_CODE"));
-        long appId = TypedCardStore.insertAppCard(database, context, newCard("App"),
+        LoyaltyCard appCard = newCard("App");
+        appCard.icon = "template:movie";
+        long appId = TypedCardStore.insertAppCard(database, context, appCard,
                 new AppCardConfig(0, "intent:#Intent;action=android.intent.action.VIEW;end"));
 
         DBHelper.insertGroup(database, context, "Group Web");
@@ -139,9 +145,15 @@ public class UnifiedExportImportTest {
         assertEquals(ImportExportResultType.Success, importResult.resultType());
         assertEquals(4, DBHelper.getLoyaltyCardCount(database));
 
+        LoyaltyCard importedCode = DBHelper.getLoyaltyCard(context, database, codeId);
+        assertNotNull(importedCode);
+        assertEquals(CardKind.CODE, importedCode.kind);
+        assertEquals("template:flight", importedCode.icon);
+
         LoyaltyCard importedWeb = DBHelper.getLoyaltyCard(context, database, (int) webId);
         assertNotNull(importedWeb);
         assertEquals(CardKind.WEB, importedWeb.kind);
+        assertEquals("template:coffee", importedWeb.icon);
         assertEquals(80, importedWeb.zoomLevel);
         assertEquals(70, importedWeb.zoomLevelWidth);
         WebCardConfig webConfig = TypedCardStore.getWebConfig(database, (int) webId);
@@ -155,6 +167,7 @@ public class UnifiedExportImportTest {
         LoyaltyCard importedApi = DBHelper.getLoyaltyCard(context, database, (int) apiId);
         assertNotNull(importedApi);
         assertEquals(CardKind.API, importedApi.kind);
+        assertEquals("template:gift", importedApi.icon);
         ApiCardConfig apiConfig = TypedCardStore.getApiConfig(database, (int) apiId);
         assertNotNull(apiConfig);
         assertEquals("raw-api-blob", apiConfig.requestBlob);
@@ -165,6 +178,7 @@ public class UnifiedExportImportTest {
         LoyaltyCard importedApp = DBHelper.getLoyaltyCard(context, database, (int) appId);
         assertNotNull(importedApp);
         assertEquals(CardKind.APP, importedApp.kind);
+        assertEquals("template:movie", importedApp.icon);
         AppCardConfig appConfig = TypedCardStore.getAppConfig(database, (int) appId);
         assertNotNull(appConfig);
         assertEquals("intent:#Intent;action=android.intent.action.VIEW;end", appConfig.intentUri);

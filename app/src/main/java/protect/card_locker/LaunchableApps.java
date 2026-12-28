@@ -20,15 +20,15 @@ public final class LaunchableApps {
 
     public static final class Entry {
         public final String packageName;
+        public final String activityName;
         public final CharSequence label;
         public final Drawable icon;
-        public final ResolveInfo resolveInfo;
 
-        Entry(String packageName, CharSequence label, Drawable icon, ResolveInfo resolveInfo) {
+        Entry(String packageName, String activityName, CharSequence label, Drawable icon) {
             this.packageName = packageName;
+            this.activityName = activityName;
             this.label = label;
             this.icon = icon;
-            this.resolveInfo = resolveInfo;
         }
     }
 
@@ -56,7 +56,8 @@ public final class LaunchableApps {
                 label = packageName;
                 icon = packageManager.getDefaultActivityIcon();
             }
-            result.add(new Entry(packageName, label != null ? label : packageName, icon, info));
+            result.add(new Entry(packageName, info.activityInfo.name,
+                    label != null ? label : packageName, icon));
         }
         Collator collator = Collator.getInstance(Locale.getDefault());
         Collections.sort(result, (a, b) -> collator.compare(

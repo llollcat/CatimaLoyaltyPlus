@@ -92,7 +92,7 @@ class ListWidget : AppWidgetProvider() {
                 order,
                 orderDirection,
                 LoyaltyCardArchiveFilter.Unarchived,
-                CardKind.CODE
+                null
             )
 
             // Loop over cards to get count for scaling the bitmaps
@@ -209,7 +209,7 @@ class ListWidget : AppWidgetProvider() {
             val headerColor = Utils.getHeaderColor(context, loyaltyCard)
             val foreground = if (ForegroundColorHelper.needsDarkForeground(headerColor)) Color.BLACK else Color.WHITE
             setInt(R.id.item_container_foreground, "setBackgroundColor", headerColor)
-            val templateIcon = CardIconRenderer.renderTemplateBitmap(context, loyaltyCard, 512)
+            val templateIcon = CardIconRenderer.renderTemplateBitmap(context, loyaltyCard, CardIconRenderer.TEMPLATE_BITMAP_SIZE)
             val photoIcon = loyaltyCard.getImageThumbnail(context)
             val appIcon = if (templateIcon == null && photoIcon == null) {
                 CardIconLoader.getCachedIcon(context, loyaltyCard)

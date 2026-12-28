@@ -33,10 +33,14 @@ jobs:
       - uses: gradle/actions/wrapper-validation@v6.4.1
       - name: Resolve release parameters
         id: params
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_TARGET: ${{ inputs.target }}
         run: |
+          set -euo pipefail
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            tag="${{ inputs.tag }}"
-            target="${{ inputs.target }}"
+            tag="$INPUT_TAG"
+            target="$INPUT_TARGET"
           else
             tag="${GITHUB_REF_NAME}"
             if [[ "$tag" == *-wearos ]]; then
@@ -49,13 +53,30 @@ jobs:
             echo "Release tag is empty"
             exit 1
           fi
+          if [[ ! "$tag" =~ ^v[0-9A-Za-z._-]+$ ]]; then
+            echo "Invalid release tag: $tag"
+            exit 1
+          fi
+          if [ "$target" = "android" ]; then
+            version="$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | head -n 1)"
+            if [ "$tag" != "v$version" ]; then
+              echo "Release tag $tag does not match app versionName $version"
+              exit 1
+            fi
+          else
+            version="$(grep -oP 'versionName = "\K[^"]+' wear/build.gradle.kts | head -n 1)"
+            version="${version% Wear OS}"
+            if [ "$tag" != "v$version-wearos" ] && [ "$tag" != "v$version" ]; then
+              echo "Release tag $tag does not match wear versionName $version"
+              exit 1
+            fi
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "target=$target" >> "$GITHUB_OUTPUT"
       - name: set up OpenJDK 25
         run: |
           sudo apt-get update
           sudo apt-get install -y openjdk-25-jdk-headless
-          sudo update-alternatives --auto java
       - name: Build Android release APK
         if: steps.params.outputs.target == 'android'
         run: ./gradlew assembleFossRelease

@@ -1,5 +1,9 @@
 (function () {
-    if (window.__catima && window.__catima.version === 1) {
+    if (window.__catima && window.__catima.version === 1
+            && typeof window.__catima.setMode === 'function'
+            && typeof window.__catima.applyDisplay === 'function'
+            && typeof window.__catima.watchKeep === 'function'
+            && typeof window.__catima.stopWatching === 'function') {
         return;
     }
     var PROMPT_TAG = '__catima_prompt__';

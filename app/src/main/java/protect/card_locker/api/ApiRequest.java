@@ -43,6 +43,11 @@ public final class ApiRequest {
             for (Map.Entry<String, String> entry : headers.entrySet()) {
                 validateHeaderName(entry.getKey());
                 validateHeaderValue(entry.getValue());
+                for (String existing : copiedHeaders.keySet()) {
+                    if (existing.equalsIgnoreCase(entry.getKey())) {
+                        throw new IllegalArgumentException("Duplicate header");
+                    }
+                }
                 copiedHeaders.put(entry.getKey(), entry.getValue());
             }
         }
@@ -123,6 +128,11 @@ public final class ApiRequest {
             String value = line.substring(colon + 1).trim();
             validateHeaderName(name);
             validateHeaderValue(value);
+            for (String existing : result.keySet()) {
+                if (existing.equalsIgnoreCase(name)) {
+                    throw new IllegalArgumentException("Duplicate header");
+                }
+            }
             result.put(name, value);
             if (result.size() > MAX_HEADERS) {
                 throw new IllegalArgumentException("Too many headers");

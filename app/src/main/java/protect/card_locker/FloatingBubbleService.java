@@ -14,9 +14,9 @@ import android.content.res.Configuration;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
-
-import androidx.core.app.ServiceCompat;
+import android.os.Bundle;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 import android.provider.Settings;
@@ -26,11 +26,13 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
 
 import java.util.Collections;
 import java.util.Set;
@@ -45,22 +47,22 @@ public class FloatingBubbleService extends Service {
 
     private static final String CHANNEL_ID = "floating_icon";
     private static final int NOTIFICATION_ID = 0xCA71;
-    private static final int BUBBLE_SIZE_DP = 56;
-    private static final int BUBBLE_MARGIN_DP = 8;
     private static final long POLL_INTERVAL_MS = 500L;
     private static final long INITIAL_EVENT_WINDOW_MS = 10000L;
 
     private static FloatingBubbleService instance;
-    private static boolean appInForeground;
+    private static volatile boolean appInForeground;
 
     private WindowManager windowManager;
     private SharedPreferences prefs;
     private View bubbleView;
     private WindowManager.LayoutParams bubbleParams;
+    private HandlerThread pollThread;
     private Handler pollHandler;
+    private Handler mainHandler;
     private Runnable pollRunnable;
     private UsageStatsManager usageStatsManager;
-    private String foregroundPackage;
+    private volatile String foregroundPackage;
     private long lastEventCheck;
     private int bubbleSizePx;
     private int marginPx;
@@ -85,15 +87,24 @@ public class FloatingBubbleService extends Service {
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
         computeMetrics();
         createNotificationChannel();
-        pollHandler = new Handler(Looper.getMainLooper());
+        mainHandler = new Handler(Looper.getMainLooper());
+        pollThread = new HandlerThread("FloatingBubblePoller");
+        pollThread.start();
+        pollHandler = new Handler(pollThread.getLooper());
         pollRunnable = new Runnable() {
             @Override
             public void run() {
                 if (destroyed) {
                     return;
                 }
-                pollForegroundPackage();
-                updateVisibility();
+                if (!appInForeground && prefs.getBoolean(KEY_ENABLED, false)) {
+                    pollForegroundPackage();
+                }
+                mainHandler.post(() -> {
+                    if (!destroyed) {
+                        updateVisibility();
+                    }
+                });
                 pollHandler.postDelayed(this, POLL_INTERVAL_MS);
             }
         };
@@ -158,6 +169,12 @@ public class FloatingBubbleService extends Service {
         if (pollHandler != null && pollRunnable != null) {
             pollHandler.removeCallbacks(pollRunnable);
         }
+        if (pollThread != null) {
+            pollThread.quitSafely();
+        }
+        if (mainHandler != null) {
+            mainHandler.removeCallbacksAndMessages(null);
+        }
         hideBubble();
         if (instance == this) {
             instance = null;
@@ -166,9 +183,8 @@ public class FloatingBubbleService extends Service {
     }
 
     private void computeMetrics() {
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
-        bubbleSizePx = Math.round(BUBBLE_SIZE_DP * metrics.density);
-        marginPx = Math.round(BUBBLE_MARGIN_DP * metrics.density);
+        bubbleSizePx = getResources().getDimensionPixelSize(R.dimen.floating_bubble_size);
+        marginPx = getResources().getDimensionPixelSize(R.dimen.floating_bubble_margin);
     }
 
     private boolean canDrawOverlays() {
@@ -221,12 +237,18 @@ public class FloatingBubbleService extends Service {
         if (destroyed) {
             return;
         }
+        if (!canDrawOverlays() || !FloatingBubblePolicy.hasUsageAccess(this)) {
+            hideBubble();
+            stopForegroundCompat();
+            stopSelf();
+            return;
+        }
         Set<String> selectedPackages = prefs.getStringSet(KEY_PACKAGES, Collections.emptySet());
         boolean show = FloatingBubblePolicy.shouldShow(
                 appInForeground,
                 prefs.getBoolean(KEY_ENABLED, false),
-                canDrawOverlays(),
-                FloatingBubblePolicy.hasUsageAccess(this),
+                true,
+                true,
                 foregroundPackage,
                 getPackageName(),
                 selectedPackages);
@@ -247,18 +269,34 @@ public class FloatingBubbleService extends Service {
 
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.OVAL);
-        background.setColor(0xFFFFFFFF);
-        background.setStroke(Math.max(1, Math.round(metrics.density)), 0xFFE0E0E0);
+        background.setColor(getColor(R.color.floating_bubble_background));
+        background.setStroke(
+                getResources().getDimensionPixelSize(R.dimen.floating_bubble_border_width),
+                getColor(R.color.floating_bubble_border));
 
         FrameLayout container = new FrameLayout(this);
         container.setBackground(background);
-        container.setElevation(Math.round(4 * metrics.density));
+        container.setElevation(getResources().getDimensionPixelSize(R.dimen.floating_bubble_elevation));
         container.setContentDescription(getString(R.string.floating_icon_service_label));
+        container.setFocusable(true);
+        container.setClickable(true);
+        container.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        container.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                if (action == AccessibilityNodeInfo.ACTION_CLICK) {
+                    openCatima();
+                    hideBubble();
+                    return true;
+                }
+                return super.performAccessibilityAction(host, action, args);
+            }
+        });
 
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.mipmap.ic_launcher);
         icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int iconPadding = Math.round(8 * metrics.density);
+        int iconPadding = getResources().getDimensionPixelSize(R.dimen.floating_bubble_icon_padding);
         icon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
         container.addView(icon, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -321,7 +359,6 @@ public class FloatingBubbleService extends Service {
                                     .putInt(KEY_X, params.x)
                                     .putInt(KEY_Y, params.y)
                                     .apply();
-                            view.setAlpha(1f);
                         } else {
                             openCatima();
                             hideBubble();
@@ -330,7 +367,6 @@ public class FloatingBubbleService extends Service {
                         return true;
                     case MotionEvent.ACTION_CANCEL:
                         dragging = false;
-                        view.setAlpha(1f);
                         return true;
                     default:
                         return false;
@@ -425,7 +461,8 @@ public class FloatingBubbleService extends Service {
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_SERVICE)
-                .addAction(0, getString(R.string.floating_icon_notification_stop),
+                .addAction(R.drawable.ic_notification_catima,
+                        getString(R.string.floating_icon_notification_stop),
                         stopPendingIntent)
                 .build();
     }

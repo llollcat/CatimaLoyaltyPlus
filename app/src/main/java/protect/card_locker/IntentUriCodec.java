@@ -7,10 +7,6 @@ import java.nio.charset.StandardCharsets;
 
 public final class IntentUriCodec {
     public static final int MAX_URI_BYTES = 16 * 1024;
-    private static final int GRANT_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION
-            | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-            | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION;
 
     private IntentUriCodec() {
     }
@@ -23,7 +19,7 @@ public final class IntentUriCodec {
             throw new IllegalArgumentException("Intent URI too long");
         }
         try {
-            return sanitize(Intent.parseUri(uri, Intent.URI_INTENT_SCHEME));
+            return sanitize(Intent.parseUri(uri, Intent.URI_INTENT_SCHEME | Intent.URI_ALLOW_UNSAFE));
         } catch (URISyntaxException | RuntimeException e) {
             throw new IllegalArgumentException("Invalid Intent URI", e);
         }
@@ -34,7 +30,6 @@ public final class IntentUriCodec {
     }
 
     public static Intent sanitize(Intent intent) {
-        intent.setFlags(intent.getFlags() & ~GRANT_FLAGS);
         return intent;
     }
 }

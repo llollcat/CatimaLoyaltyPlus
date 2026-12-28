@@ -18,15 +18,14 @@ android {
         applicationId = "com.llollcat.catimaplus"
         minSdk = 23
         targetSdk = 37
-        versionCode = 1012
-        versionName = "1.0.0"
+        versionCode = 1013
+        versionName = "1.0.1"
 
         vectorDrawables.useSupportLibrary = true
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("boolean", "showDonate", "true")
-        buildConfigField("boolean", "showRateOnGooglePlay", "false")
     }
 
     buildTypes {

@@ -52,14 +52,6 @@ public class AppListAdapter extends BaseAdapter {
         notifyDataSetChanged();
     }
 
-    public void setCheckedPackages(Set<String> packages) {
-        checkedPackages.clear();
-        if (packages != null) {
-            checkedPackages.addAll(packages);
-        }
-        notifyDataSetChanged();
-    }
-
     @Override
     public int getCount() {
         return visibleEntries.size();
@@ -72,7 +64,7 @@ public class AppListAdapter extends BaseAdapter {
 
     @Override
     public long getItemId(int position) {
-        return visibleEntries.get(position).packageName.hashCode();
+        return position;
     }
 
     @Override

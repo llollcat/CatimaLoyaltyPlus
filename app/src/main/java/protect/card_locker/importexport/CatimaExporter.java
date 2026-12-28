@@ -145,9 +145,16 @@ public class CatimaExporter implements Exporter {
     private void writeCSV(Context context, SQLiteDatabase database, OutputStreamWriter output) throws IOException, InterruptedException {
         CSVPrinter printer = new CSVPrinter(output, CSVFormat.RFC4180);
         List<LoyaltyCard> cards = loadCards(context, database);
+        boolean hasTypedCards = false;
+        for (LoyaltyCard card : cards) {
+            if (card.kind != CardKind.CODE) {
+                hasTypedCards = true;
+                break;
+            }
+        }
 
         // Print the version
-        printer.printRecord("3");
+        printer.printRecord(hasTypedCards ? "3" : "2");
 
         printer.println();
 
@@ -197,6 +204,7 @@ public class CatimaExporter implements Exporter {
                 DBHelper.LoyaltyCardDbIds.LAST_USED,
                 DBHelper.LoyaltyCardDbIds.ARCHIVE_STATUS,
                 DBHelper.LoyaltyCardDbIds.KIND,
+                DBHelper.LoyaltyCardDbIds.ICON,
                 DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL,
                 DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH);
 
@@ -217,6 +225,7 @@ public class CatimaExporter implements Exporter {
                     card.lastUsed,
                     card.archiveStatus,
                     card.kind.name(),
+                    card.icon != null ? card.icon : "",
                     card.zoomLevel,
                     card.zoomLevelWidth);
 
@@ -241,6 +250,11 @@ public class CatimaExporter implements Exporter {
         }
 
         printer.println();
+
+        if (!hasTypedCards) {
+            printer.close();
+            return;
+        }
 
         // Web card configs
         printer.printRecord("card_id", "start_url", "entry_url", "keep_selectors", "block_selectors", "stop_selectors");
@@ -273,7 +287,7 @@ public class CatimaExporter implements Exporter {
                 continue;
             }
             String requestJson = "";
-            ApiRequest request = ApiSecretStore.decrypt(config.requestBlob);
+            ApiRequest request = ApiSecretStore.decrypt(config.requestBlob, config.cardId);
             if (request != null) {
                 try {
                     requestJson = request.toJson().toString();

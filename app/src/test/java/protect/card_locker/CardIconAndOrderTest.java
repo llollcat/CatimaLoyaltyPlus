@@ -88,6 +88,64 @@ public class CardIconAndOrderTest {
     }
 
     @Test
+    public void migrationFromVersion20To23RunsRealUpgradePath() {
+        Context context = RuntimeEnvironment.getApplication();
+        java.io.File dbFile = new java.io.File(context.getCacheDir(), "migration_v20_to_23.db");
+        dbFile.delete();
+        SQLiteDatabase legacy = SQLiteDatabase.openOrCreateDatabase(dbFile, null);
+        legacy.execSQL("CREATE TABLE cards (_id INTEGER PRIMARY KEY AUTOINCREMENT, store TEXT NOT NULL, note TEXT NOT NULL)");
+        legacy.execSQL("INSERT INTO cards (_id, store, note) VALUES (1, 'legacy store', 'legacy note')");
+        legacy.setVersion(20);
+        legacy.close();
+
+        Context wrapper = new android.content.ContextWrapper(context) {
+            @Override
+            public java.io.File getDatabasePath(String name) {
+                return dbFile;
+            }
+
+            @Override
+            public SQLiteDatabase openOrCreateDatabase(String name, int mode,
+                                                       SQLiteDatabase.CursorFactory factory) {
+                return SQLiteDatabase.openOrCreateDatabase(dbFile, factory);
+            }
+
+            @Override
+            public SQLiteDatabase openOrCreateDatabase(String name, int mode,
+                                                       SQLiteDatabase.CursorFactory factory,
+                                                       android.database.DatabaseErrorHandler errorHandler) {
+                return SQLiteDatabase.openOrCreateDatabase(dbFile, factory);
+            }
+        };
+        DBHelper helper = new DBHelper(wrapper);
+        SQLiteDatabase upgraded = helper.getWritableDatabase();
+        assertTrue(hasColumn(upgraded, DBHelper.LoyaltyCardDbIds.KIND));
+        assertTrue(hasColumn(upgraded, DBHelper.LoyaltyCardDbIds.ICON));
+        assertTrue(hasColumn(upgraded, DBHelper.LoyaltyCardDbIds.ORDER_ID));
+        boolean hasStopSelectors = false;
+        try (Cursor cursor = upgraded.rawQuery("PRAGMA table_info(" + DBHelper.WEB_CARD_CONFIG_TABLE + ")", null)) {
+            while (cursor.moveToNext()) {
+                if ("stop_selectors".equals(cursor.getString(cursor.getColumnIndexOrThrow("name")))) {
+                    hasStopSelectors = true;
+                }
+            }
+        }
+        assertTrue(hasStopSelectors);
+        try (Cursor cursor = upgraded.rawQuery("SELECT store, kind FROM cards WHERE _id = 1", null)) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals("legacy store", cursor.getString(0));
+            assertEquals(0, cursor.getInt(1));
+        }
+        try (Cursor cursor = upgraded.rawQuery(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?)",
+                new String[]{DBHelper.WEB_CARD_CONFIG_TABLE, DBHelper.API_CARD_CONFIG_TABLE, DBHelper.APP_CARD_CONFIG_TABLE})) {
+            assertEquals(3, cursor.getCount());
+        }
+        helper.close();
+        dbFile.delete();
+    }
+
+    @Test
     public void iconRoundTripBundleAndDuplicate() {
         int id = insert("store", 0, 0, "template:coffee");
         LoyaltyCard card = DBHelper.getLoyaltyCard(activity, database, id);
@@ -164,9 +222,8 @@ public class CardIconAndOrderTest {
         List<CardTemplates.Template> templates = CardTemplates.getTemplates(activity);
         assertEquals(11, templates.size());
         assertFalse(templates.get(0).name.startsWith("@"));
-        assertTrue(CardTemplates.isValidId(activity, card.icon));
-        assertNotNull(CardTemplates.getDrawable(activity, card.icon));
-        assertFalse(CardTemplates.isValidId(activity, "template:missing"));
+        assertTrue(CardTemplates.getDrawable(activity, card.icon) != null);
+        assertTrue(CardTemplates.getDrawable(activity, "template:missing") == null);
         Bitmap bitmap = CardIconRenderer.renderTemplateBitmap(activity, card, 64);
         assertNotNull(bitmap);
         assertEquals(64, bitmap.getWidth());

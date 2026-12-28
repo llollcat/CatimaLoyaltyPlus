@@ -75,6 +75,7 @@ public class LoyaltyCard {
     public static final String BUNDLE_LOYALTY_CARD_ZOOM_LEVEL = "loyaltyCardZoomLevel";
     public static final String BUNDLE_LOYALTY_CARD_ZOOM_LEVEL_WIDTH = "loyaltyCardZoomLevelWidth";
     public static final String BUNDLE_LOYALTY_CARD_ARCHIVE_STATUS = "loyaltyCardArchiveStatus";
+    public static final String BUNDLE_LOYALTY_CARD_KIND = "loyaltyCardKind";
     public static final String BUNDLE_LOYALTY_CARD_ICON = "loyaltyCardIcon";
     public static final String BUNDLE_LOYALTY_CARD_IMAGE_THUMBNAIL = "loyaltyCardImageThumbnail";
     public static final String BUNDLE_LOYALTY_CARD_IMAGE_FRONT = "loyaltyCardImageFront";
@@ -434,6 +435,11 @@ public class LoyaltyCard {
         } else if (requireFull) {
             throw new IllegalArgumentException("Missing key " + BUNDLE_LOYALTY_CARD_ARCHIVE_STATUS);
         }
+        if (bundle.containsKey(BUNDLE_LOYALTY_CARD_KIND)) {
+            kind = CardKind.fromDb(bundle.getInt(BUNDLE_LOYALTY_CARD_KIND));
+        } else if (requireFull) {
+            throw new IllegalArgumentException("Missing key " + BUNDLE_LOYALTY_CARD_KIND);
+        }
         if (bundle.containsKey(BUNDLE_LOYALTY_CARD_ICON)) {
             setIcon(bundle.getString(BUNDLE_LOYALTY_CARD_ICON));
         }
@@ -509,6 +515,9 @@ public class LoyaltyCard {
         }
         if (!exportIsLimited || exportLimit.contains(BUNDLE_LOYALTY_CARD_ARCHIVE_STATUS)) {
             bundle.putInt(BUNDLE_LOYALTY_CARD_ARCHIVE_STATUS, archiveStatus);
+        }
+        if (!exportIsLimited || exportLimit.contains(BUNDLE_LOYALTY_CARD_KIND)) {
+            bundle.putInt(BUNDLE_LOYALTY_CARD_KIND, kind.dbValue());
         }
         if (!exportIsLimited || exportLimit.contains(BUNDLE_LOYALTY_CARD_ICON)) {
             bundle.putString(BUNDLE_LOYALTY_CARD_ICON, icon);
@@ -588,11 +597,11 @@ public class LoyaltyCard {
         // archiveStatus
         int archiveStatus = cursor.getInt(cursor.getColumnIndexOrThrow(DBHelper.LoyaltyCardDbIds.ARCHIVE_STATUS));
         // kind
-        int kindColumn = cursor.getColumnIndex(DBHelper.LoyaltyCardDbIds.KIND);
-        CardKind kind = kindColumn >= 0 && !cursor.isNull(kindColumn) ? CardKind.fromDb(cursor.getInt(kindColumn)) : CardKind.CODE;
+        int kindColumn = cursor.getColumnIndexOrThrow(DBHelper.LoyaltyCardDbIds.KIND);
+        CardKind kind = !cursor.isNull(kindColumn) ? CardKind.fromDb(cursor.getInt(kindColumn)) : CardKind.CODE;
         // icon
-        int iconColumn = cursor.getColumnIndex(DBHelper.LoyaltyCardDbIds.ICON);
-        String icon = iconColumn >= 0 && !cursor.isNull(iconColumn) ? cursor.getString(iconColumn) : null;
+        int iconColumn = cursor.getColumnIndexOrThrow(DBHelper.LoyaltyCardDbIds.ICON);
+        String icon = !cursor.isNull(iconColumn) ? cursor.getString(iconColumn) : null;
 
         LoyaltyCard loyaltyCard = new LoyaltyCard(
                 id,
@@ -640,6 +649,7 @@ public class LoyaltyCard {
                         b.barcodeType == null ? null : b.barcodeType.format()) && // nullable CatimaBarcode with no overridden .equals(), so we need to check .format()
                 a.barcodeEncoding.name().equals(b.barcodeEncoding.name()) && // non-nullable String
                 Utils.equals(a.headerColor, b.headerColor) && // nullable Integer
+                a.kind == b.kind && // non-nullable enum
                 Utils.equals(a.icon, b.icon) && // nullable String
                 a.starStatus == b.starStatus && // non-nullable int
                 a.archiveStatus == b.archiveStatus && // non-nullable int

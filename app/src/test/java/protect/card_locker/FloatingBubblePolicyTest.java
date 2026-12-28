@@ -1,8 +1,6 @@
 package protect.card_locker;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -30,15 +28,5 @@ public class FloatingBubblePolicyTest {
                 "com.example.shop", "protect.card_locker", selected));
         assertFalse(FloatingBubblePolicy.shouldShow(false, true, true, true,
                 null, "protect.card_locker", selected));
-    }
-
-    @Test
-    public void faviconUrlUsesOrigin() {
-        assertEquals("https://example.com/favicon.ico",
-                FaviconFetcher.iconUrl("https://example.com/path?x=1"));
-        assertEquals("http://example.com:8080/favicon.ico",
-                FaviconFetcher.iconUrl("http://example.com:8080/path"));
-        assertNull(FaviconFetcher.iconUrl("ftp://example.com/file"));
-        assertNull(FaviconFetcher.iconUrl(null));
     }
 }

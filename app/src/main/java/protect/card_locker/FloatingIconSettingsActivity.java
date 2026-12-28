@@ -18,13 +18,18 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import protect.card_locker.databinding.FloatingIconSettingsActivityBinding;
 
 public class FloatingIconSettingsActivity extends CatimaAppCompatActivity {
+    private static final String STATE_PENDING_ENABLE = "pendingEnable";
+
     private FloatingIconSettingsActivityBinding binding;
     private SharedPreferences prefs;
     private AppListAdapter appAdapter;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private boolean pendingEnable;
     private boolean suppressSwitch;
     private boolean destroyed;
@@ -32,6 +37,9 @@ public class FloatingIconSettingsActivity extends CatimaAppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingEnable = savedInstanceState.getBoolean(STATE_PENDING_ENABLE, false);
+        }
         binding = FloatingIconSettingsActivityBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         Utils.applyWindowInsets(binding.getRoot());
@@ -89,6 +97,7 @@ public class FloatingIconSettingsActivity extends CatimaAppCompatActivity {
                 prefs.edit().putStringSet(FloatingBubbleService.KEY_PACKAGES, packages).apply();
             }
         });
+        binding.appList.setAdapter(appAdapter);
         binding.appSearchEdit.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -101,11 +110,10 @@ public class FloatingIconSettingsActivity extends CatimaAppCompatActivity {
             @Override
             public void afterTextChanged(Editable s) {
                 appAdapter.filter(s != null ? s.toString() : "");
-                renderAppList();
             }
         });
 
-        new Thread(() -> {
+        executor.execute(() -> {
             List<LaunchableApps.Entry> entries = LaunchableApps.load(getApplicationContext());
             runOnUiThread(() -> {
                 if (destroyed) {
@@ -113,17 +121,8 @@ public class FloatingIconSettingsActivity extends CatimaAppCompatActivity {
                 }
                 appAdapter.setEntries(entries);
                 appAdapter.filter(binding.appSearchEdit.getText().toString());
-                renderAppList();
             });
-        }).start();
-    }
-
-    private void renderAppList() {
-        binding.appList.removeAllViews();
-        for (int i = 0; i < appAdapter.getCount(); i++) {
-            View row = appAdapter.getView(i, null, binding.appList);
-            binding.appList.addView(row);
-        }
+        });
     }
 
     @Override
@@ -131,22 +130,40 @@ public class FloatingIconSettingsActivity extends CatimaAppCompatActivity {
         super.onResume();
         boolean canDraw = Settings.canDrawOverlays(this);
         boolean usageAccess = FloatingBubblePolicy.hasUsageAccess(this);
+        boolean enabled = prefs.getBoolean(FloatingBubbleService.KEY_ENABLED, false);
         if (pendingEnable && canDraw && usageAccess) {
             pendingEnable = false;
             prefs.edit().putBoolean(FloatingBubbleService.KEY_ENABLED, true).apply();
             startBubbleService();
-        } else if ((!canDraw || !usageAccess)
-                && prefs.getBoolean(FloatingBubbleService.KEY_ENABLED, false)) {
+        } else if ((!canDraw || !usageAccess) && enabled) {
             prefs.edit().putBoolean(FloatingBubbleService.KEY_ENABLED, false).apply();
             stopService(new Intent(this, FloatingBubbleService.class));
+        } else if (enabled && canDraw && usageAccess) {
+            startBubbleService();
         }
         updateState();
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_PENDING_ENABLE, pendingEnable);
+    }
+
+    @Override
     protected void onDestroy() {
         destroyed = true;
+        executor.shutdownNow();
         super.onDestroy();
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void updateState() {

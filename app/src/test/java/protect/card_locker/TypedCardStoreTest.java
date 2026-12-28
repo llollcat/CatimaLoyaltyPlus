@@ -141,10 +141,14 @@ public class TypedCardStoreTest {
         assertEquals("123456", renumbered.cardId);
         assertEquals(Integer.valueOf(7), renumbered.headerColor);
 
-        try (Cursor codeCursor = DBHelper.getLoyaltyCardCursor(database, CardKind.CODE)) {
+        try (Cursor codeCursor = DBHelper.getLoyaltyCardCursor(database, "", null,
+                DBHelper.LoyaltyCardOrder.Alpha, DBHelper.LoyaltyCardOrderDirection.Ascending,
+                DBHelper.LoyaltyCardArchiveFilter.All, CardKind.CODE)) {
             assertEquals(0, codeCursor.getCount());
         }
-        try (Cursor webCursor = DBHelper.getLoyaltyCardCursor(database, CardKind.WEB)) {
+        try (Cursor webCursor = DBHelper.getLoyaltyCardCursor(database, "", null,
+                DBHelper.LoyaltyCardOrder.Alpha, DBHelper.LoyaltyCardOrderDirection.Ascending,
+                DBHelper.LoyaltyCardArchiveFilter.All, CardKind.WEB)) {
             assertEquals(1, webCursor.getCount());
         }
         try (Cursor searchCursor = DBHelper.getLoyaltyCardCursor(database, "renamed", null,
@@ -221,11 +225,10 @@ public class TypedCardStoreTest {
 
         database.execSQL("UPDATE cards SET kind = 99 WHERE _id = " + legacyId);
         assertEquals(CardKind.CODE, DBHelper.getLoyaltyCard(context, database, (int) legacyId).kind);
-        assertFalse(DBHelper.hasNonCodeCards(database));
 
         long typedId = TypedCardStore.insertWebCard(database, context, newCard("web"),
                 new WebCardConfig(0, "https://example.com", null, Collections.emptyList(), Collections.emptyList()));
         assertTrue(typedId > 0);
-        assertTrue(DBHelper.hasNonCodeCards(database));
+        assertEquals(CardKind.WEB, DBHelper.getLoyaltyCard(context, database, (int) typedId).kind);
     }
 }

@@ -1,5 +1,7 @@
 package me.hackerchick.catima.wear
 
+import com.llollcat.catimaplus.wear.R
+
 fun templateDrawableRes(iconId: String?): Int? = when (iconId) {
     "template:coffee" -> R.drawable.card_template_coffee
     "template:shopping_cart" -> R.drawable.card_template_shopping_cart

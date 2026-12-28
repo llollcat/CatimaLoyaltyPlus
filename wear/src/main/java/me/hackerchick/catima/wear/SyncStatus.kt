@@ -1,6 +1,7 @@
 package me.hackerchick.catima.wear
 
 import androidx.annotation.StringRes
+import com.llollcat.catimaplus.wear.R
 
 enum class SyncStatus(@StringRes val labelRes: Int?) {
     LOADING(null),

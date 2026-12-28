@@ -14,14 +14,18 @@ import protect.card_locker.cardview.LoyaltyCardViewActivity;
 
 public class CardRouter {
     public static void open(Context context, LoyaltyCard card) {
-        open(context, card, null);
+        open(context, card, null, null);
     }
 
     public static void open(Context context, LoyaltyCard card, @Nullable ArrayList<Integer> cardList) {
+        open(context, card, cardList, null);
+    }
+
+    public static void open(Context context, LoyaltyCard card, @Nullable ArrayList<Integer> cardList,
+                            @Nullable android.database.sqlite.SQLiteDatabase database) {
         switch (card.kind) {
             case CODE:
                 Intent viewIntent = new Intent(context, LoyaltyCardViewActivity.class);
-                viewIntent.setAction("");
                 Bundle viewExtras = new Bundle();
                 viewExtras.putInt(LoyaltyCardViewActivity.BUNDLE_ID, card.id);
                 if (cardList != null) {
@@ -31,7 +35,7 @@ public class CardRouter {
                 startActivity(context, viewIntent);
                 break;
             case APP:
-                AppCardLauncher.launch(context, card);
+                AppCardLauncher.launch(context, card, database);
                 break;
             case API:
                 Intent apiViewIntent = new Intent(context, ApiCodeActivity.class);
@@ -42,9 +46,6 @@ public class CardRouter {
                 Intent webViewIntent = new Intent(context, WebCardActivity.class);
                 webViewIntent.putExtra(WebCardActivity.BUNDLE_ID, card.id);
                 startActivity(context, webViewIntent);
-                break;
-            default:
-                Toast.makeText(context, R.string.card_type_not_supported_yet, Toast.LENGTH_SHORT).show();
                 break;
         }
     }
@@ -74,13 +75,10 @@ public class CardRouter {
                 webEditIntent.putExtra(WebCardEditActivity.BUNDLE_ID, card.id);
                 startActivity(context, webEditIntent);
                 break;
-            default:
-                Toast.makeText(context, R.string.card_type_not_supported_yet, Toast.LENGTH_SHORT).show();
-                break;
         }
     }
 
-    private static void startActivity(Context context, Intent intent) {
+    static void startActivity(Context context, Intent intent) {
         if (!(context instanceof Activity)) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }

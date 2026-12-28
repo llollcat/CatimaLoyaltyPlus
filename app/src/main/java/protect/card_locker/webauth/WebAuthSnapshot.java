@@ -15,6 +15,10 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class WebAuthSnapshot {
+    public static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
+    public static final int MAX_STORAGE_BYTES = 512 * 1024;
+    public static final int MAX_SNAPSHOT_BYTES = 1024 * 1024;
+
     public final String origin;
     public final String url;
     public final String exportedAt;
@@ -27,6 +31,9 @@ public final class WebAuthSnapshot {
             throws WebAuthException {
         this.origin = normalizeOrigin(origin);
         validateUrl(url);
+        if (!this.origin.equals(normalizeOrigin(url))) {
+            throw new WebAuthException("Origin does not match URL");
+        }
         if (exportedAt == null || exportedAt.isEmpty()) {
             throw new WebAuthException("Missing exportedAt");
         }
@@ -76,7 +83,7 @@ public final class WebAuthSnapshot {
         if (bytes == null) {
             throw new WebAuthException("Missing snapshot");
         }
-        if (bytes.length > WebAuthCrypto.MAX_SNAPSHOT_BYTES) {
+        if (bytes.length > MAX_SNAPSHOT_BYTES) {
             throw new WebAuthException("Snapshot too large", true);
         }
         try {
@@ -107,10 +114,10 @@ public final class WebAuthSnapshot {
         try {
             int localBytes = storageToJson(localStorage).toString().getBytes(StandardCharsets.UTF_8).length;
             int sessionBytes = storageToJson(sessionStorage).toString().getBytes(StandardCharsets.UTF_8).length;
-            if (localBytes > WebAuthCrypto.MAX_STORAGE_BYTES || sessionBytes > WebAuthCrypto.MAX_STORAGE_BYTES) {
+            if (localBytes > MAX_STORAGE_BYTES || sessionBytes > MAX_STORAGE_BYTES) {
                 throw new WebAuthException("Storage too large", true);
             }
-            if (toJsonRootBytes() > WebAuthCrypto.MAX_SNAPSHOT_BYTES) {
+            if (toJsonRootBytes() > MAX_SNAPSHOT_BYTES) {
                 throw new WebAuthException("Snapshot too large", true);
             }
         } catch (JSONException e) {

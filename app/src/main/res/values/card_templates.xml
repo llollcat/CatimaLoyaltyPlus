@@ -13,7 +13,6 @@
         <item>template:pharmacy</item>
         <item>template:card</item>
     </string-array>
-
     <string-array name="card_template_names">
         <item>@string/card_template_coffee</item>
         <item>@string/card_template_shopping_cart</item>
@@ -27,4 +26,17 @@
         <item>@string/card_template_pharmacy</item>
         <item>@string/card_template_card</item>
     </string-array>
+    <array name="card_template_drawables">
+        <item>@drawable/card_template_coffee</item>
+        <item>@drawable/card_template_shopping_cart</item>
+        <item>@drawable/card_template_gift</item>
+        <item>@drawable/card_template_restaurant</item>
+        <item>@drawable/card_template_fuel</item>
+        <item>@drawable/card_template_fitness</item>
+        <item>@drawable/card_template_flight</item>
+        <item>@drawable/card_template_movie</item>
+        <item>@drawable/card_template_hotel</item>
+        <item>@drawable/card_template_pharmacy</item>
+        <item>@drawable/card_template_card</item>
+    </array>
 </resources>

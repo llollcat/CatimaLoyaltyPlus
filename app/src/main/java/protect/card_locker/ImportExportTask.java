@@ -35,7 +35,6 @@ public class ImportExportTask implements CompatCallable<ImportExportResult> {
     private OutputStream outputStream;
     private InputStream inputStream;
     private char[] password;
-    private Integer onlyCardId;
     private TaskCompleteListener listener;
 
     private AlertDialog progress;
@@ -45,18 +44,12 @@ public class ImportExportTask implements CompatCallable<ImportExportResult> {
      */
     ImportExportTask(Activity activity, DataFormat format, OutputStream output, char[] password,
                      TaskCompleteListener listener) {
-        this(activity, format, output, password, null, listener);
-    }
-
-    ImportExportTask(Activity activity, DataFormat format, OutputStream output, char[] password,
-                     Integer onlyCardId, TaskCompleteListener listener) {
         super();
         this.activity = activity;
         this.doImport = false;
         this.format = format;
         this.outputStream = output;
         this.password = password;
-        this.onlyCardId = onlyCardId;
         this.listener = listener;
     }
 
@@ -87,11 +80,7 @@ public class ImportExportTask implements CompatCallable<ImportExportResult> {
 
         try {
             OutputStreamWriter writer = new OutputStreamWriter(stream, StandardCharsets.UTF_8);
-            if (onlyCardId == null) {
-                result = MultiFormatExporter.exportData(context, database, stream, format, password);
-            } else {
-                result = MultiFormatExporter.exportCard(context, database, stream, format, password, onlyCardId);
-            }
+            result = MultiFormatExporter.exportData(context, database, stream, format, password);
             writer.close();
         } catch (IOException e) {
             result = new ImportExportResult(ImportExportResultType.GenericFailure, e.toString());

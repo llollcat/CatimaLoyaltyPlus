@@ -29,12 +29,6 @@ public class WebAuthResetTest {
         String cookie = WebAuthReset.expiredCookie("sid", "/app");
         assertTrue(cookie.startsWith("sid=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/app"));
         assertTrue(WebAuthReset.expiredCookie("sid", "bad").endsWith("Path=/"));
-    }
-
-    @Test
-    public void clearStorageScriptClearsBothStorages() {
-        String script = WebAuthReset.clearStorageScript();
-        assertTrue(script.contains("localStorage.clear()"));
-        assertTrue(script.contains("sessionStorage.clear()"));
+        assertTrue(WebAuthReset.expiredCookie("sid", "/", ".example.com").endsWith("; Domain=.example.com"));
     }
 }

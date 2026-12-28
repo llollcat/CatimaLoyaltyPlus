@@ -17,17 +17,36 @@ public final class ApiHttpClient {
     private ApiHttpClient() {
     }
 
+    interface ConnectionFactory {
+        HttpURLConnection open(URL url) throws IOException;
+    }
+
     public static class ApiHttpException extends IOException {
+        public final int statusCode;
+
         public ApiHttpException(String message) {
-            super(message);
+            this(message, 0, null);
+        }
+
+        public ApiHttpException(String message, Throwable cause) {
+            this(message, 0, cause);
+        }
+
+        public ApiHttpException(String message, int statusCode, Throwable cause) {
+            super(message, cause);
+            this.statusCode = statusCode;
         }
     }
 
     public static String fetch(ApiRequest request) throws ApiHttpException {
+        return fetch(request, url -> (HttpURLConnection) url.openConnection());
+    }
+
+    static String fetch(ApiRequest request, ConnectionFactory factory) throws ApiHttpException {
         HttpURLConnection connection = null;
         try {
             URL url = new URL(request.url);
-            connection = (HttpURLConnection) url.openConnection();
+            connection = factory.open(url);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -48,10 +67,10 @@ public final class ApiHttpClient {
             }
             int code = connection.getResponseCode();
             if (code >= 300 && code <= 399) {
-                throw new ApiHttpException("Redirect not allowed");
+                throw new ApiHttpException("Redirect not allowed", code, null);
             }
             if (code < 200 || code > 299) {
-                throw new ApiHttpException("HTTP " + code);
+                throw new ApiHttpException("HTTP " + code, code, null);
             }
             try (InputStream input = connection.getInputStream()) {
                 return new String(readLimited(input), StandardCharsets.UTF_8);
@@ -59,7 +78,7 @@ public final class ApiHttpClient {
         } catch (ApiHttpException e) {
             throw e;
         } catch (Exception e) {
-            throw new ApiHttpException("Network error");
+            throw new ApiHttpException("Network error: " + e.getMessage(), e);
         } finally {
             if (connection != null) {
                 connection.disconnect();

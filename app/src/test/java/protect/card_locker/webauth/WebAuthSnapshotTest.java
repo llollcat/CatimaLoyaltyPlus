@@ -80,6 +80,7 @@ public class WebAuthSnapshotTest {
         assertSnapshotFails(origin, url, null, "", map(), map());
         assertSnapshotFails(origin, url, "", "", map(), map());
         assertSnapshotFails(origin, url, time, null, map(), map());
+        assertSnapshotFails(origin, "https://other.example.com/", time, "", map(), map());
         LinkedHashMap<String, String> nullValue = new LinkedHashMap<>();
         nullValue.put("a", null);
         assertSnapshotFails(origin, url, time, "", nullValue, map());
@@ -88,7 +89,7 @@ public class WebAuthSnapshotTest {
     @Test
     public void enforcesStorageAndSnapshotLimits() throws Exception {
         StringBuilder huge = new StringBuilder();
-        for (int i = 0; i <= WebAuthCrypto.MAX_STORAGE_BYTES; i++) {
+        for (int i = 0; i <= WebAuthSnapshot.MAX_STORAGE_BYTES; i++) {
             huge.append('a');
         }
         try {
@@ -99,7 +100,7 @@ public class WebAuthSnapshotTest {
             assertTrue(e.limitExceeded);
         }
 
-        String almost = huge.substring(0, WebAuthCrypto.MAX_STORAGE_BYTES - 20);
+        String almost = huge.substring(0, WebAuthSnapshot.MAX_STORAGE_BYTES - 20);
         try {
             new WebAuthSnapshot("https://example.com", "https://example.com/",
                     "2026-01-02T03:04:05.000Z", "",
@@ -109,7 +110,7 @@ public class WebAuthSnapshotTest {
             assertTrue(e.limitExceeded);
         }
 
-        byte[] oversized = new byte[WebAuthCrypto.MAX_SNAPSHOT_BYTES + 1];
+        byte[] oversized = new byte[WebAuthSnapshot.MAX_SNAPSHOT_BYTES + 1];
         Arrays.fill(oversized, (byte) ' ');
         try {
             WebAuthSnapshot.parse(oversized);

@@ -43,9 +43,10 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import protect.card_locker.databinding.WebCardActivityBinding;
-import protect.card_locker.preferences.Settings;
 import protect.card_locker.webauth.WebAuthException;
 import protect.card_locker.webauth.WebAuthSnapshot;
 import protect.card_locker.webauth.WebAuthStorage;
@@ -62,7 +63,6 @@ public class WebCardActivity extends CatimaAppCompatActivity {
     private static final String STATE_PICKER_PAGE_URL = "pickerPageUrl";
     private static final String STATE_CURRENT_URL = "currentUrl";
     private static final String STATE_WEBVIEW = "webViewState";
-    private static final int IO_BUFFER_SIZE = 8192;
 
     private enum Mode {
         BROWSE,
@@ -88,7 +88,7 @@ public class WebCardActivity extends CatimaAppCompatActivity {
     private ActivityResultLauncher<Intent> editLauncher;
     private WebAuthSnapshot pendingImportSnapshot;
     private String pendingImportReloadUrl;
-    private Settings settings;
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private boolean elementWatcherActive;
     private int pageLoadToken;
     private boolean pageLoading;
@@ -98,7 +98,6 @@ public class WebCardActivity extends CatimaAppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        settings = new Settings(this);
         binding = WebCardActivityBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         Utils.applyWindowInsets(binding.getRoot());
@@ -167,12 +166,6 @@ public class WebCardActivity extends CatimaAppCompatActivity {
             mode = hasSavedView ? Mode.DISPLAY : Mode.BROWSE;
         }
         updateBottomBar();
-        Bundle savedWebState = savedInstanceState != null
-                ? savedInstanceState.getBundle(STATE_WEBVIEW) : null;
-        if (savedWebState != null) {
-            binding.webView.restoreState(savedWebState);
-            return;
-        }
         String initialUrl;
         if (mode == Mode.DISPLAY) {
             binding.errorPanel.setVisibility(View.GONE);
@@ -188,19 +181,35 @@ public class WebCardActivity extends CatimaAppCompatActivity {
         if (!WebCardConfig.isValidUrl(initialUrl)) {
             initialUrl = config.startUrl;
         }
+        Bundle savedWebState = savedInstanceState != null
+                ? savedInstanceState.getBundle(STATE_WEBVIEW) : null;
+        if (savedWebState != null) {
+            binding.webView.restoreState(savedWebState);
+            String restoredUrl = WebCardConfig.isValidUrl(currentUrl) ? currentUrl : initialUrl;
+            currentUrl = restoredUrl;
+            restoreStoredAuth(restoredUrl, false);
+            return;
+        }
         currentUrl = initialUrl;
-        restoreStoredAuth(initialUrl);
-        binding.webView.loadUrl(initialUrl);
+        restoreStoredAuth(initialUrl, true);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         applyMaxBrightness();
+        if (binding != null && binding.webView != null) {
+            binding.webView.onResume();
+            binding.webView.resumeTimers();
+        }
     }
 
     @Override
     protected void onPause() {
+        if (!destroyed && binding != null && binding.webView != null) {
+            binding.webView.onPause();
+            binding.webView.pauseTimers();
+        }
         super.onPause();
         if (!destroyed && pendingImportSnapshot == null && binding != null && binding.webView != null) {
             captureStoredAuth(binding.webView, currentUrl);
@@ -228,18 +237,18 @@ public class WebCardActivity extends CatimaAppCompatActivity {
         settings.setLoadWithOverviewMode(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(binding.webView, true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(binding.webView, false);
 
         binding.webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onJsPrompt(WebView view, String url, String message,
                                       String defaultValue, JsPromptResult result) {
                 if (PICKER_PROMPT_TAG.equals(message)
+                        && isCardOrigin(url)
                         && handlePickerPrompt(result, defaultValue)) {
                     return true;
                 }
-                result.cancel();
-                return true;
+                return false;
             }
         });
 
@@ -633,21 +642,20 @@ public class WebCardActivity extends CatimaAppCompatActivity {
     }
 
     private static boolean isAllowedUrl(@Nullable String url) {
-        if (url == null) {
+        return WebCardConfig.isValidUrl(url);
+    }
+
+    private boolean isCardOrigin(@Nullable String url) {
+        String origin = WebAuthSnapshot.tryNormalizeOrigin(url);
+        if (origin == null) {
             return false;
         }
-        Uri uri;
-        try {
-            uri = Uri.parse(url);
-        } catch (RuntimeException e) {
-            return false;
+        for (String candidate : new String[]{config.startUrl, config.entryUrl}) {
+            if (origin.equals(WebAuthSnapshot.tryNormalizeOrigin(candidate))) {
+                return true;
+            }
         }
-        String scheme = uri.getScheme();
-        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
-            return false;
-        }
-        String host = uri.getHost();
-        return host != null && !host.isEmpty();
+        return false;
     }
 
     private void applyPickerMode() {
@@ -948,25 +956,58 @@ public class WebCardActivity extends CatimaAppCompatActivity {
                 .show();
     }
 
-    private void restoreStoredAuth(String url) {
+    private void restoreStoredAuth(String url, boolean loadAfterRestore) {
         if (!isAllowedUrl(url)) {
+            if (loadAfterRestore) {
+                binding.webView.loadUrl(url);
+            }
             return;
         }
         String origin = WebAuthSnapshot.tryNormalizeOrigin(url);
         if (origin == null) {
+            if (loadAfterRestore) {
+                binding.webView.loadUrl(url);
+            }
             return;
         }
-        WebAuthSnapshot snapshot = WebAuthStore.load(this, card.id);
-        if (snapshot == null || !snapshot.origin.equals(origin)) {
-            return;
-        }
-        CookieManager cookieManager = CookieManager.getInstance();
-        for (String pair : WebAuthStorage.parseCookiePairs(snapshot.cookies)) {
-            cookieManager.setCookie(url, WebAuthStorage.cookieSetValue(pair));
-        }
-        cookieManager.flush();
-        pendingImportSnapshot = snapshot;
-        pendingImportReloadUrl = url;
+        final int cardId = card.id;
+        final String loadUrl = url;
+        ioExecutor.execute(() -> {
+            WebAuthSnapshot snapshot = WebAuthStore.load(getApplicationContext(), cardId);
+            runOnUiThread(() -> {
+                if (destroyed) {
+                    return;
+                }
+                if (snapshot != null && snapshot.origin.equals(origin)) {
+                    CookieManager cookieManager = CookieManager.getInstance();
+                    for (String cookie : WebAuthStorage.parseCookieEntries(snapshot.cookies, loadUrl)) {
+                        cookieManager.setCookie(loadUrl, cookie);
+                    }
+                    cookieManager.flush();
+                    if (loadAfterRestore) {
+                        pendingImportSnapshot = snapshot;
+                        pendingImportReloadUrl = loadUrl;
+                    } else if (!pageLoading) {
+                        boolean hasStorage = !snapshot.localStorage.isEmpty() || !snapshot.sessionStorage.isEmpty();
+                        if (hasStorage) {
+                            applyRestoredStorage(snapshot, () -> {
+                                if (!destroyed) {
+                                    binding.webView.reload();
+                                }
+                            });
+                        } else {
+                            captureStoredAuth(binding.webView, loadUrl);
+                        }
+                    } else {
+                        pendingImportSnapshot = snapshot;
+                        pendingImportReloadUrl = loadUrl;
+                    }
+                }
+                if (loadAfterRestore) {
+                    binding.webView.loadUrl(loadUrl);
+                }
+            });
+        });
     }
 
     private void applyRestoredStorage(WebAuthSnapshot snapshot, @Nullable Runnable onDone) {
@@ -990,29 +1031,50 @@ public class WebCardActivity extends CatimaAppCompatActivity {
     }
 
     private void captureStoredAuth(WebView view, @Nullable String url) {
-        if (!isAllowedUrl(url)) {
+        if (destroyed || pageLoadFailed || !isAllowedUrl(url) || !isCardOrigin(url)) {
             return;
         }
         String origin = WebAuthSnapshot.tryNormalizeOrigin(url);
         if (origin == null) {
             return;
         }
-        String cookieHeader = CookieManager.getInstance().getCookie(url);
-        String cookies = cookieHeader != null ? cookieHeader : "";
         final int cardId = card.id;
+        final String capturedUrl = url;
         view.evaluateJavascript(WebAuthStorage.buildExtractScript(), value -> {
-            String current = (currentUrl != null && WebAuthSnapshot.tryNormalizeOrigin(currentUrl) != null
-                    && origin.equals(WebAuthSnapshot.tryNormalizeOrigin(currentUrl)))
-                    ? currentUrl
-                    : url;
-            if (!isAllowedUrl(current) || !origin.equals(WebAuthSnapshot.tryNormalizeOrigin(current))) {
+            if (destroyed) {
                 return;
             }
+            String current = (currentUrl != null
+                    && origin.equals(WebAuthSnapshot.tryNormalizeOrigin(currentUrl))
+                    && isCardOrigin(currentUrl))
+                    ? currentUrl
+                    : capturedUrl;
+            if (!isAllowedUrl(current) || !origin.equals(WebAuthSnapshot.tryNormalizeOrigin(current))
+                    || !isCardOrigin(current)) {
+                return;
+            }
+            String cookieHeader = CookieManager.getInstance().getCookie(current);
+            String cookies = WebAuthStorage.serializeCookieSnapshot(cookieHeader, current);
             try {
                 WebAuthStorage.Data data = WebAuthStorage.parseExtractResult(value);
+                boolean hasData = !cookies.isEmpty()
+                        || !data.localStorage.isEmpty()
+                        || !data.sessionStorage.isEmpty();
+                if (!hasData) {
+                    return;
+                }
                 WebAuthSnapshot snapshot = new WebAuthSnapshot(origin, current, utcNow(), cookies,
                         data.localStorage, data.sessionStorage);
-                WebAuthStore.save(getApplicationContext(), cardId, snapshot);
+                ioExecutor.execute(() -> {
+                    if (destroyed) {
+                        return;
+                    }
+                    try {
+                        WebAuthStore.save(getApplicationContext(), cardId, snapshot);
+                    } catch (WebAuthException ignored) {
+                        // Keep the previous snapshot if the new one cannot be stored.
+                    }
+                });
             } catch (WebAuthException ignored) {
                 // Skip capture when page data exceeds snapshot limits.
             }
@@ -1028,8 +1090,11 @@ public class WebCardActivity extends CatimaAppCompatActivity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        ioExecutor.shutdownNow();
         if (binding != null && binding.webView != null) {
             binding.webView.stopLoading();
+            binding.webView.removeAllViews();
+            binding.webView.destroy();
         }
         if (dbHelper != null) {
             dbHelper.close();

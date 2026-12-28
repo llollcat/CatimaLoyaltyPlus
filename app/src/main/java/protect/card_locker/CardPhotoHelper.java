@@ -408,7 +408,7 @@ public class CardPhotoHelper {
                 ContextCompat.getColor(activity, R.color.md_theme_light_onSurface));
         int colorBackground = MaterialColors.getColor(activity,
                 android.R.attr.colorBackground,
-                ContextCompat.getColor(activity, R.color.md_theme_light_onSurface));
+                ContextCompat.getColor(activity, R.color.md_theme_light_surface));
         options.setToolbarColor(colorSurface);
         options.setToolbarWidgetColor(colorOnSurface);
         options.setRootViewBackgroundColor(colorBackground);
@@ -492,7 +492,7 @@ public class CardPhotoHelper {
             }
             CardIconLoader.requestIcon(activity, existingCard, loaded -> {
                 if (loaded != null && !activity.isFinishing()) {
-                    updatePreview(ImageLocationType.icon, thumbnail);
+                    updatePreview(ImageLocationType.icon, loaded);
                 }
             });
         }
@@ -510,8 +510,8 @@ public class CardPhotoHelper {
         }
     }
 
-    public void clearIcon() {
-        setImage(ImageLocationType.icon, null);
+    public void refreshIconPreview() {
+        updatePreview(ImageLocationType.icon, thumbnail);
     }
 
     public boolean hasPhoto() {

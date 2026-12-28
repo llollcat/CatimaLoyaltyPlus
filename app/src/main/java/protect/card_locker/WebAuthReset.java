@@ -9,6 +9,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import protect.card_locker.webauth.WebAuthStorage;
+
 public final class WebAuthReset {
     private static final String EXPIRED_DATE = "Thu, 01 Jan 1970 00:00:00 GMT";
 
@@ -17,12 +19,9 @@ public final class WebAuthReset {
 
     public static List<String> cookieNames(@Nullable String cookieHeader) {
         List<String> names = new ArrayList<>();
-        if (cookieHeader == null || cookieHeader.isEmpty()) {
-            return names;
-        }
-        for (String pair : cookieHeader.split(";")) {
+        for (String pair : WebAuthStorage.parseCookiePairs(cookieHeader)) {
             int equals = pair.indexOf('=');
-            String name = (equals >= 0 ? pair.substring(0, equals) : pair).trim();
+            String name = equals > 0 ? pair.substring(0, equals).trim() : "";
             if (!name.isEmpty() && !names.contains(name)) {
                 names.add(name);
             }
@@ -55,12 +54,19 @@ public final class WebAuthReset {
     }
 
     public static String expiredCookie(String name, String path) {
-        String safePath = path != null && path.startsWith("/") ? path : "/";
-        return name + "=; Max-Age=0; Expires=" + EXPIRED_DATE + "; Path=" + safePath;
+        return expiredCookie(name, path, null);
     }
 
-    public static String clearStorageScript() {
-        return "(function(){try{localStorage.clear();sessionStorage.clear();return 'ok';}"
-                + "catch(e){return 'error';}})()";
+    public static String expiredCookie(String name, String path, @Nullable String domain) {
+        String safePath = path != null && path.startsWith("/") ? path : "/";
+        StringBuilder cookie = new StringBuilder(name)
+                .append("=; Max-Age=0; Expires=")
+                .append(EXPIRED_DATE)
+                .append("; Path=")
+                .append(safePath);
+        if (domain != null && !domain.isEmpty()) {
+            cookie.append("; Domain=").append(domain);
+        }
+        return cookie.toString();
     }
 }

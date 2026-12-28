@@ -21,12 +21,14 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
         implements ColorPickerDialogListener {
     public static final String BUNDLE_ID = "id";
     private static final String STATE_TAB = "selectedTab";
+    private static final String STATE_HEADER_COLOR = "headerColor";
     private static final int TAB_CARD = 0;
     private static final int TAB_OPTIONS = 1;
     private static final int TAB_PHOTOS = 2;
 
     protected TypedCardEditActivityBinding binding;
     protected SQLiteDatabase database;
+    private DBHelper dbHelper;
     protected LoyaltyCard existingCard;
     protected CardPhotoHelper photoHelper;
     protected View typeFieldsView;
@@ -42,7 +44,8 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
         setSupportActionBar(binding.toolbar);
         enableToolbarBackButton();
 
-        database = new DBHelper(this).getWritableDatabase();
+        dbHelper = new DBHelper(this);
+        database = dbHelper.getWritableDatabase();
         int cardId = getIntent().getIntExtra(BUNDLE_ID, 0);
         if (cardId != 0) {
             existingCard = DBHelper.getLoyaltyCard(this, database, cardId);
@@ -56,11 +59,13 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
             setTitle(R.string.addCardTitle);
         }
 
-        headerColor = existingCard != null && existingCard.headerColor != null
-                ? existingCard.headerColor
-                : (existingCard == null || existingCard.store.isEmpty()
-                    ? Utils.getRandomHeaderColor(this)
-                    : Utils.getHeaderColor(this, existingCard));
+        headerColor = savedInstanceState != null && savedInstanceState.containsKey(STATE_HEADER_COLOR)
+                ? savedInstanceState.getInt(STATE_HEADER_COLOR)
+                : (existingCard != null && existingCard.headerColor != null
+                    ? existingCard.headerColor
+                    : (existingCard == null || existingCard.store.isEmpty()
+                        ? Utils.getRandomHeaderColor(this)
+                        : Utils.getHeaderColor(this, existingCard)));
         binding.thumbnailHolder.setCardBackgroundColor(headerColor);
 
         setupTabs(savedInstanceState != null
@@ -90,7 +95,7 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
         headerColor = color;
         binding.thumbnailHolder.setCardBackgroundColor(headerColor);
         if (photoHelper != null) {
-            photoHelper.clearIcon();
+            photoHelper.refreshIconPreview();
         }
     }
 
@@ -189,7 +194,9 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
                 return;
             }
             if (!photoHelper.saveIfChanged(this, (int) id)) {
+                DBHelper.deleteLoyaltyCard(database, this, (int) id);
                 Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
+                return;
             }
             afterSave((int) id, true);
         } else {
@@ -202,6 +209,7 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
             }
             if (!photoHelper.saveIfChanged(this, existingCard.id)) {
                 Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
+                return;
             }
             afterSave(existingCard.id, false);
         }
@@ -210,9 +218,27 @@ public abstract class TypedCardEditActivity extends CatimaAppCompatActivity
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         outState.putInt(STATE_TAB, selectedTab);
+        outState.putInt(STATE_HEADER_COLOR, headerColor);
         if (photoHelper != null) {
             photoHelper.onSaveInstanceState(outState);
         }
         super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (dbHelper != null) {
+            dbHelper.close();
+        }
+        super.onDestroy();
     }
 }

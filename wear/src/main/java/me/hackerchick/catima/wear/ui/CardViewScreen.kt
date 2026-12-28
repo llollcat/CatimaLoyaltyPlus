@@ -45,7 +45,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
-import me.hackerchick.catima.wear.R
+import com.llollcat.catimaplus.wear.R
 import me.hackerchick.catima.wear.WearCard
 import java.text.DateFormat
 import java.util.Date

@@ -24,11 +24,15 @@ public final class WebAuthStore {
         return new File(directory, "card_" + cardId + ".json");
     }
 
-    public static void save(Context context, int cardId, byte[] json) {
+    public static void save(Context context, int cardId, byte[] json) throws WebAuthException {
+        if (json == null || json.length > WebAuthSnapshot.MAX_FILE_BYTES) {
+            throw new WebAuthException("Invalid web authorization snapshot", true);
+        }
+        WebAuthSnapshot.parse(json);
         File target = fileForCard(context, cardId);
         File directory = target.getParentFile();
         if (directory == null || (!directory.exists() && !directory.mkdirs())) {
-            return;
+            throw new WebAuthException("Could not create web authorization directory");
         }
         File temporary = new File(directory, target.getName() + ".tmp");
         try (FileOutputStream output = new FileOutputStream(temporary)) {
@@ -36,11 +40,23 @@ public final class WebAuthStore {
             output.flush();
         } catch (IOException e) {
             temporary.delete();
-            return;
+            throw new WebAuthException("Could not save web authorization");
         }
         if (!temporary.renameTo(target)) {
-            target.delete();
-            temporary.renameTo(target);
+            File backup = new File(directory, target.getName() + ".bak");
+            backup.delete();
+            if (target.exists() && !target.renameTo(backup)) {
+                temporary.delete();
+                throw new WebAuthException("Could not replace web authorization");
+            }
+            if (!temporary.renameTo(target)) {
+                if (backup.exists()) {
+                    backup.renameTo(target);
+                }
+                temporary.delete();
+                throw new WebAuthException("Could not replace web authorization");
+            }
+            backup.delete();
         }
     }
 
@@ -51,7 +67,7 @@ public final class WebAuthStore {
     @Nullable
     public static WebAuthSnapshot load(Context context, int cardId) {
         File file = fileForCard(context, cardId);
-        if (!file.isFile() || file.length() > WebAuthCrypto.MAX_FILE_BYTES) {
+        if (!file.isFile() || file.length() > WebAuthSnapshot.MAX_FILE_BYTES) {
             return null;
         }
         try (FileInputStream input = new FileInputStream(file)) {
@@ -60,7 +76,7 @@ public final class WebAuthStore {
             int read;
             while ((read = input.read(buffer)) != -1) {
                 output.write(buffer, 0, read);
-                if (output.size() > WebAuthCrypto.MAX_FILE_BYTES) {
+                if (output.size() > WebAuthSnapshot.MAX_FILE_BYTES) {
                     return null;
                 }
             }

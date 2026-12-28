@@ -8,7 +8,7 @@ kotlin {
 }
 
 android {
-    namespace = "me.hackerchick.catima.wear"
+    namespace = "com.llollcat.catimaplus.wear"
     compileSdk = 37
 
     defaultConfig {

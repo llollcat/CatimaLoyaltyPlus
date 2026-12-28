@@ -42,7 +42,6 @@ class AboutActivity : CatimaComponentActivity() {
                 AboutScreenContent(
                     content = content,
                     showDonate = BuildConfig.showDonate,
-                    showRateOnGooglePlay = BuildConfig.showRateOnGooglePlay,
                     onBackPressedDispatcher = onBackPressedDispatcher
                 )
             }
@@ -54,7 +53,6 @@ class AboutActivity : CatimaComponentActivity() {
 fun AboutScreenContent(
     content: AboutContent,
     showDonate: Boolean = true,
-    showRateOnGooglePlay: Boolean = false,
     onBackPressedDispatcher: OnBackPressedDispatcher? = null,
 ) {
     Scaffold(
@@ -139,14 +137,6 @@ fun AboutScreenContent(
                     "",
                     modifier = Modifier.testTag("card_donate"),
                     onClickUrl = "https://catima.app/donate"
-                )
-            }
-            if (showRateOnGooglePlay) {
-                CatimaAboutSection(
-                    stringResource(R.string.rate_this_app),
-                    stringResource(R.string.on_google_play),
-                    modifier = Modifier.testTag("card_rate_google"),
-                    onClickUrl = "https://play.google.com/store/apps/details?id=com.llollcat.catimaplus"
                 )
             }
         }

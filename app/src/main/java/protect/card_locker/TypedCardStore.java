@@ -31,8 +31,13 @@ public class TypedCardStore {
     public static long insertWebCard(SQLiteDatabase database, Context context, LoyaltyCard card, WebCardConfig config) {
         card.kind = CardKind.WEB;
         database.beginTransaction();
+        boolean success = false;
+        long id = -1;
         try {
-            long id = insertBaseCard(database, context, card);
+            id = insertBaseCard(database, context, card);
+            if (id == -1) {
+                return -1;
+            }
             config.cardId = (int) id;
             card.id = (int) id;
             updateKind(database, (int) id, CardKind.WEB);
@@ -43,20 +48,30 @@ public class TypedCardStore {
             values.put(WEB_KEEP_SELECTORS, WebCardConfig.selectorsToJson(config.keepSelectors));
             values.put(WEB_BLOCK_SELECTORS, WebCardConfig.selectorsToJson(config.blockSelectors));
             values.put(WEB_STOP_SELECTORS, WebCardConfig.selectorsToJson(config.stopSelectors));
-            database.insertOrThrow(DBHelper.WEB_CARD_CONFIG_TABLE, null, values);
+            if (database.insert(DBHelper.WEB_CARD_CONFIG_TABLE, null, values) == -1) {
+                return -1;
+            }
             database.setTransactionSuccessful();
+            success = true;
             return id;
         } finally {
             database.endTransaction();
-            notifyCards(context);
+            if (success) {
+                notifyCards(context);
+            }
         }
     }
 
     public static long insertApiCard(SQLiteDatabase database, Context context, LoyaltyCard card, ApiCardConfig config) {
         card.kind = CardKind.API;
         database.beginTransaction();
+        boolean success = false;
+        long id = -1;
         try {
-            long id = insertBaseCard(database, context, card);
+            id = insertBaseCard(database, context, card);
+            if (id == -1) {
+                return -1;
+            }
             config.cardId = (int) id;
             card.id = (int) id;
             updateKind(database, (int) id, CardKind.API);
@@ -66,39 +81,55 @@ public class TypedCardStore {
             values.put(API_EXTRACT_MODE, config.extractMode);
             values.put(API_EXTRACT_EXPR, config.extractExpr);
             values.put(API_BARCODE_TYPE, config.barcodeType);
-            database.insertOrThrow(DBHelper.API_CARD_CONFIG_TABLE, null, values);
+            if (database.insert(DBHelper.API_CARD_CONFIG_TABLE, null, values) == -1) {
+                return -1;
+            }
             database.setTransactionSuccessful();
+            success = true;
             return id;
         } finally {
             database.endTransaction();
-            notifyCards(context);
+            if (success) {
+                notifyCards(context);
+            }
         }
     }
 
     public static long insertAppCard(SQLiteDatabase database, Context context, LoyaltyCard card, AppCardConfig config) {
         card.kind = CardKind.APP;
         database.beginTransaction();
+        boolean success = false;
+        long id = -1;
         try {
-            long id = insertBaseCard(database, context, card);
+            id = insertBaseCard(database, context, card);
+            if (id == -1) {
+                return -1;
+            }
             config.cardId = (int) id;
             card.id = (int) id;
             updateKind(database, (int) id, CardKind.APP);
             ContentValues values = new ContentValues();
             values.put(DBHelper.CONFIG_CARD_ID, id);
             values.put(APP_INTENT_URI, config.intentUri);
-            database.insertOrThrow(DBHelper.APP_CARD_CONFIG_TABLE, null, values);
+            if (database.insert(DBHelper.APP_CARD_CONFIG_TABLE, null, values) == -1) {
+                return -1;
+            }
             database.setTransactionSuccessful();
+            success = true;
             return id;
         } finally {
             database.endTransaction();
-            notifyCards(context);
+            if (success) {
+                notifyCards(context);
+            }
         }
     }
 
     private static long insertBaseCard(SQLiteDatabase database, Context context, LoyaltyCard card) {
-        return DBHelper.insertLoyaltyCard(
+        return DBHelper.insertLoyaltyCardInternal(
                 database,
                 context,
+                null,
                 card.store,
                 card.note,
                 card.validFrom,
@@ -130,6 +161,17 @@ public class TypedCardStore {
         values.put(DBHelper.LoyaltyCardDbIds.KIND, kind.dbValue());
         values.put(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL, zoomLevel);
         values.put(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH, zoomLevelWidth);
+        database.update(DBHelper.LoyaltyCardDbIds.TABLE, values,
+                DBHelper.LoyaltyCardDbIds.ID + "=?", new String[]{String.valueOf(id)});
+    }
+
+    public static void updateImportedCardDetails(SQLiteDatabase database, int id, CardKind kind,
+                                                 int zoomLevel, int zoomLevelWidth, @Nullable String icon) {
+        ContentValues values = new ContentValues();
+        values.put(DBHelper.LoyaltyCardDbIds.KIND, kind.dbValue());
+        values.put(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL, zoomLevel);
+        values.put(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH, zoomLevelWidth);
+        values.put(DBHelper.LoyaltyCardDbIds.ICON, icon);
         database.update(DBHelper.LoyaltyCardDbIds.TABLE, values,
                 DBHelper.LoyaltyCardDbIds.ID + "=?", new String[]{String.valueOf(id)});
     }

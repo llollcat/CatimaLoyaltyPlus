@@ -226,12 +226,12 @@ public class ImportURIHelper {
                 barcodeCards.add(loyaltyCard);
             }
         }
-        if (barcodeCards.isEmpty()) {
+        boolean hasNonCodeCards = barcodeCards.size() != loyaltyCards.size();
+        if (hasNonCodeCards) {
             Toast.makeText(context, R.string.share_only_barcode_cards, Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (barcodeCards.size() != loyaltyCards.size()) {
-            Toast.makeText(context, R.string.share_only_barcode_cards, Toast.LENGTH_LONG).show();
+            if (barcodeCards.isEmpty()) {
+                return;
+            }
         }
         loyaltyCards = barcodeCards;
         int loyaltyCardCount = loyaltyCards.size();

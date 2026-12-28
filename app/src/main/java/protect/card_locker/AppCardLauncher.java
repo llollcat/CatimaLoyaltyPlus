@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
+
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public final class AppCardLauncher {
@@ -14,16 +16,23 @@ public final class AppCardLauncher {
     }
 
     public static void launch(Context context, LoyaltyCard card) {
+        launch(context, card, (SQLiteDatabase) null);
+    }
+
+    public static void launch(Context context, LoyaltyCard card, @Nullable SQLiteDatabase database) {
         if (card == null) {
             return;
         }
-        DBHelper dbHelper = new DBHelper(context);
         AppCardConfig config;
-        try {
-            SQLiteDatabase database = dbHelper.getReadableDatabase();
+        if (database != null) {
             config = TypedCardStore.getAppConfig(database, card.id);
-        } finally {
-            dbHelper.close();
+        } else {
+            DBHelper dbHelper = new DBHelper(context);
+            try {
+                config = TypedCardStore.getAppConfig(dbHelper.getReadableDatabase(), card.id);
+            } finally {
+                dbHelper.close();
+            }
         }
         if (config == null) {
             showAppNotFound(context, card);
@@ -35,12 +44,11 @@ public final class AppCardLauncher {
     public static void launch(Context context, LoyaltyCard card, String uri) {
         try {
             Intent intent = IntentUriCodec.decode(uri);
-            if (!(context instanceof Activity)) {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            }
-            context.startActivity(intent);
-        } catch (ActivityNotFoundException | SecurityException | IllegalArgumentException e) {
+            CardRouter.startActivity(context, intent);
+        } catch (ActivityNotFoundException | IllegalArgumentException e) {
             showAppNotFound(context, card);
+        } catch (SecurityException e) {
+            showLaunchError(context, R.string.app_launch_security_error);
         }
     }
 
@@ -53,7 +61,22 @@ public final class AppCardLauncher {
                     .setNegativeButton(R.string.cancel, null)
                     .show();
         } else {
-            Toast.makeText(context, R.string.app_not_found_title, Toast.LENGTH_LONG).show();
+            Toast.makeText(context,
+                    context.getString(R.string.app_not_found_title) + ": "
+                            + context.getString(R.string.app_not_found_message),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static void showLaunchError(Context context, int messageRes) {
+        if (context instanceof Activity) {
+            new MaterialAlertDialogBuilder(context)
+                    .setTitle(R.string.app_launch_failed_title)
+                    .setMessage(messageRes)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        } else {
+            Toast.makeText(context, messageRes, Toast.LENGTH_LONG).show();
         }
     }
 }

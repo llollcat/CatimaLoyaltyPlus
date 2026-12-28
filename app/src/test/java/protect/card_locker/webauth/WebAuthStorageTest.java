@@ -85,7 +85,7 @@ public class WebAuthStorageTest {
     @Test
     public void rejectsOversizedStorage() throws Exception {
         StringBuilder huge = new StringBuilder();
-        for (int i = 0; i <= WebAuthCrypto.MAX_STORAGE_BYTES; i++) {
+        for (int i = 0; i <= WebAuthSnapshot.MAX_STORAGE_BYTES; i++) {
             huge.append('a');
         }
         JSONObject local = new JSONObject();
@@ -135,6 +135,21 @@ public class WebAuthStorageTest {
         assertTrue(WebAuthStorage.parseCookiePairs(" ; ; ").isEmpty());
         assertEquals("sid=123; Path=/; Secure",
                 WebAuthStorage.cookieSetValue("sid=123"));
+        assertEquals("sid=123; Path=/",
+                WebAuthStorage.cookieSetValue("sid=123", "http://example.com/"));
+        assertEquals("sid=123; Path=/; Secure",
+                WebAuthStorage.cookieSetValue("sid=123", "https://example.com/"));
+        assertEquals("sid=123; Path=/app; Secure",
+                WebAuthStorage.cookieSetValue("sid=123; Path=/app", "https://example.com/"));
+        assertEquals("sid=123; Path=/app",
+                WebAuthStorage.cookieSetValue("sid=123; Path=/app; Secure", "http://example.com/"));
+        assertEquals("sid=123; Domain=.example.com; Path=/app; Secure",
+                WebAuthStorage.parseCookieEntries(
+                        "sid=123; Domain=.example.com; Path=/app; Secure", "https://example.com/").get(0));
+        assertEquals(Arrays.asList("a=1; Path=/", "b=2; Path=/"),
+                WebAuthStorage.parseCookieEntries("a=1; b=2", "http://example.com/"));
+        assertEquals("cookie=1; Path=/; Secure",
+                WebAuthStorage.serializeCookieSnapshot("cookie=1", "https://example.com/"));
     }
 
     private static void assertParseFails(String raw) throws Exception {

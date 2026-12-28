@@ -17,6 +17,8 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import protect.card_locker.databinding.AppCardEditActivityBinding;
 import protect.card_locker.databinding.AppChooserDialogBinding;
@@ -26,8 +28,10 @@ public class AppCardEditActivity extends TypedCardEditActivity {
     private static final String STATE_SELECTED_APP_NAME = "selectedAppName";
 
     private AppCardEditActivityBinding typeBinding;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private String selectedFromListPackage;
     private boolean updatingUri;
+    private boolean restoringState;
     private String preparedUri;
     private boolean preparedResolved;
 
@@ -45,6 +49,7 @@ public class AppCardEditActivity extends TypedCardEditActivity {
     protected void onSetupTypeFields(@Nullable Bundle savedInstanceState) {
         typeBinding = AppCardEditActivityBinding.bind(typeFieldsView);
         if (savedInstanceState != null) {
+            restoringState = true;
             selectedFromListPackage = savedInstanceState.getString(STATE_SELECTED_PACKAGE);
             typeBinding.selectedAppName.setText(
                     savedInstanceState.getString(STATE_SELECTED_APP_NAME, ""));
@@ -64,12 +69,18 @@ public class AppCardEditActivity extends TypedCardEditActivity {
 
             @Override
             public void afterTextChanged(Editable s) {
-                if (!updatingUri) {
+                if (!updatingUri && !restoringState) {
                     selectedFromListPackage = null;
                 }
                 typeBinding.intentUriField.setError(null);
             }
         });
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        restoringState = false;
     }
 
     private void populateFromExisting(LoyaltyCard card) {
@@ -89,9 +100,9 @@ public class AppCardEditActivity extends TypedCardEditActivity {
     private CharSequence resolveAppLabel(String uri) {
         try {
             Intent intent = IntentUriCodec.decode(uri);
-            ResolveInfo resolveInfo = getPackageManager().resolveActivity(intent, 0);
-            if (resolveInfo != null) {
-                return resolveInfo.loadLabel(getPackageManager());
+            List<ResolveInfo> resolveInfos = getPackageManager().queryIntentActivities(intent, 0);
+            if (!resolveInfos.isEmpty()) {
+                return resolveInfos.get(0).loadLabel(getPackageManager());
             }
         } catch (IllegalArgumentException ignored) {
             // Invalid stored URI is shown in the editor; validation happens on save.
@@ -142,11 +153,13 @@ public class AppCardEditActivity extends TypedCardEditActivity {
         Window window = dialog.getWindow();
         if (window != null) {
             DisplayMetrics metrics = getResources().getDisplayMetrics();
-            window.setLayout(Math.round(metrics.widthPixels * 0.95f),
-                    Math.round(metrics.heightPixels * 0.82f));
+            float widthFraction = getResources().getFraction(R.fraction.app_chooser_width_fraction, 1, 1);
+            float heightFraction = getResources().getFraction(R.fraction.app_chooser_height_fraction, 1, 1);
+            window.setLayout(Math.round(metrics.widthPixels * widthFraction),
+                    Math.round(metrics.heightPixels * heightFraction));
         }
 
-        new Thread(() -> {
+        executor.execute(() -> {
             List<LaunchableApps.Entry> entries = LaunchableApps.load(getApplicationContext());
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
@@ -163,20 +176,18 @@ public class AppCardEditActivity extends TypedCardEditActivity {
                 adapter.setEntries(entries);
                 adapter.filter(chooserBinding.appChooserSearch.getText().toString());
             });
-        }).start();
+        });
     }
 
     private void applyChosenApp(LaunchableApps.Entry entry) {
-        ResolveInfo info = entry.resolveInfo;
-        ComponentName component = new ComponentName(
-                info.activityInfo.packageName, info.activityInfo.name);
+        ComponentName component = new ComponentName(entry.packageName, entry.activityName);
         Intent launchIntent = new Intent(Intent.ACTION_MAIN);
         launchIntent.addCategory(Intent.CATEGORY_LAUNCHER);
         launchIntent.setComponent(component);
         updatingUri = true;
         typeBinding.intentUriEdit.setText(IntentUriCodec.encode(launchIntent));
         updatingUri = false;
-        selectedFromListPackage = info.activityInfo.packageName;
+        selectedFromListPackage = entry.packageName;
         typeBinding.selectedAppName.setText(entry.label);
         typeBinding.intentUriField.setError(null);
     }
@@ -195,7 +206,7 @@ public class AppCardEditActivity extends TypedCardEditActivity {
         typeBinding.intentUriField.setError(null);
         preparedUri = decoded.toUri(Intent.URI_INTENT_SCHEME);
         preparedResolved = selectedFromListPackage != null
-                || getPackageManager().resolveActivity(decoded, 0) != null;
+                || !getPackageManager().queryIntentActivities(decoded, 0).isEmpty();
         return true;
     }
 
@@ -228,5 +239,11 @@ public class AppCardEditActivity extends TypedCardEditActivity {
             outState.putString(STATE_SELECTED_APP_NAME,
                     typeBinding.selectedAppName.getText().toString());
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        executor.shutdownNow();
+        super.onDestroy();
     }
 }

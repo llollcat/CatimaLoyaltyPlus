@@ -370,6 +370,8 @@
     <string name="invalid_intent_uri">Некорректный Intent URI</string>
     <string name="app_not_found_title">Приложение не найдено</string>
     <string name="app_not_found_message">Выбранное приложение не установлено или не может быть открыто.</string>
+    <string name="app_launch_failed_title">Не удалось открыть приложение</string>
+    <string name="app_launch_security_error">Выбранное приложение отклонило открытие этой ссылки.</string>
     <string name="no_apps_found">Приложения не найдены</string>
     <string name="save_failed">Не удалось сохранить карту</string>
     <string name="app_card_uri_not_resolved_warning">Карта сохранена, но приложение не найдено. Возможно, оно не установлено.</string>
@@ -443,9 +445,11 @@
     <string name="api_request_decrypt_failed">Не удалось расшифровать сохранённый запрос.</string>
     <string name="api_config_missing">Запрос карты не найден.</string>
     <string name="api_error_network">Сетевой запрос не удался.</string>
+    <string name="api_error_http">Сервер вернул HTTP %1$d.</string>
     <string name="api_error_extract">Не удалось извлечь код из ответа.</string>
     <string name="api_error_barcode">Не удалось отрисовать штрихкод.</string>
     <string name="refresh">Обновить</string>
+    <string name="retry">Повторить</string>
     <string name="loading">Загрузка:</string>
     <string name="settings_floating_icon">Плавающая иконка</string>
     <string name="settings_floating_icon_summary">Показывать плавающую иконку Catima Plus поверх других приложений</string>
@@ -461,7 +465,6 @@
     <string name="floating_icon_open_usage_settings_failed">Не удалось открыть настройки доступа к истории использования</string>
     <string name="floating_icon_usage_granted">Доступ к истории использования: выдан</string>
     <string name="floating_icon_usage_missing">Доступ к истории использования: не выдан</string>
-    <string name="floating_icon_removed">Плавающая иконка удалена</string>
     <string name="floating_icon_settings_limitations">Некоторые приложения и системные экраны блокируют наложение поверх других приложений. Для определения приложения на переднем плане нужен доступ к истории использования. Иконка скрыта, пока Catima Plus на переднем плане, и показывается только поверх выбранных приложений. Нажатие открывает Catima Plus обычным образом. Постоянное уведомление позволяет остановить иконку. Служба специальных возможностей не используется.</string>
     <string name="floating_icon_notification_channel">Плавающая иконка</string>
     <string name="floating_icon_notification_title">Плавающая иконка Catima Plus</string>

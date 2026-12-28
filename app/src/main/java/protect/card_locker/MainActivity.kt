@@ -380,7 +380,8 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 mDragStarStatus = null
                 mDragArchiveStatus = null
                 if (order != null) {
-                    if (DBHelper.reorderCards(mDatabase, this@MainActivity, order)) {
+                    val currentIds = (0 until mAdapter.itemCount).map { mAdapter.getCard(it).id }
+                    if (currentIds == order && DBHelper.reorderCards(mDatabase, this@MainActivity, order)) {
                         updateLoyaltyCardList(false)
                     }
                 }
@@ -454,7 +455,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         }
         intent?.removeExtra(EXTRA_OPEN_CARD_ID)
         val card = DBHelper.getLoyaltyCard(this, mDatabase, cardId) ?: return
-        CardRouter.open(this, card)
+        CardRouter.open(this, card, null, mDatabase)
     }
 
     private fun canDragCards(): Boolean {
@@ -1003,6 +1004,8 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 mDragStarStatus = cards.map { it.starStatus }.toMutableList()
                 mDragArchiveStatus = cards.map { it.archiveStatus }.toMutableList()
                 mItemTouchHelper.startDrag(holder)
+            } else {
+                enableActionMode(inputPosition)
             }
             return
         }
@@ -1127,7 +1130,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 cardList.add(mAdapter.getCard(i).id)
             }
 
-            CardRouter.open(this, loyaltyCard, cardList)
+            CardRouter.open(this, loyaltyCard, cardList, mDatabase)
         }
     }
 

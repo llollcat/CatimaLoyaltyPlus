@@ -10,6 +10,8 @@ import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
+import android.util.LruCache;
 
 import androidx.annotation.Nullable;
 
@@ -27,7 +29,9 @@ public final class CardIconLoader {
         void onIconLoaded(Bitmap bitmap);
     }
 
+    private static final String TAG = "CardIconLoader";
     private static final int ICON_SIZE = 256;
+    private static final int ICON_CACHE_BYTES = 8 * 1024 * 1024;
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "CardIconLoader");
         thread.setDaemon(true);
@@ -36,7 +40,12 @@ public final class CardIconLoader {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Map<Integer, String> CARD_URIS = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> REVISIONS = new ConcurrentHashMap<>();
-    private static final Map<String, Bitmap> ICON_CACHE = new ConcurrentHashMap<>();
+    private static final LruCache<String, Bitmap> ICON_CACHE = new LruCache<String, Bitmap>(ICON_CACHE_BYTES) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return value.getByteCount();
+        }
+    };
     private static final Set<String> MISSING_URIS = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final Set<Integer> LOADING = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final Map<Integer, List<Callback>> WAITERS = new ConcurrentHashMap<>();
@@ -45,10 +54,18 @@ public final class CardIconLoader {
     }
 
     public static void invalidate(int cardId) {
-        CARD_URIS.remove(cardId);
+        String oldUri = CARD_URIS.remove(cardId);
+        if (oldUri != null && !oldUri.isEmpty()) {
+            ICON_CACHE.remove(oldUri);
+        }
         REVISIONS.merge(cardId, 1, Integer::sum);
         WAITERS.remove(cardId);
         LOADING.remove(cardId);
+    }
+
+    public static void evict(int cardId) {
+        invalidate(cardId);
+        REVISIONS.remove(cardId);
     }
 
     @Nullable
@@ -87,7 +104,12 @@ public final class CardIconLoader {
         }
         String knownUri = CARD_URIS.get(card.id);
         if (knownUri != null) {
-            return;
+            boolean missing = knownUri.isEmpty() || MISSING_URIS.contains(knownUri);
+            if (!missing) {
+                return;
+            }
+            CARD_URIS.remove(card.id);
+            MISSING_URIS.remove(knownUri);
         }
         if (callback != null) {
             WAITERS.computeIfAbsent(card.id, ignored -> new CopyOnWriteArrayList<>()).add(callback);
@@ -123,25 +145,27 @@ public final class CardIconLoader {
                     bitmap = resolveFromPackageManager(context, uri);
                 }
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not load app icon for card " + cardId, e);
             bitmap = null;
         }
 
         String finalUri = uri == null ? "" : uri;
         boolean sameRevision = REVISIONS.getOrDefault(cardId, 0) == revision;
-        if (sameRevision) {
-            CARD_URIS.put(cardId, finalUri);
-            if (!finalUri.isEmpty()) {
-                if (bitmap != null) {
-                    ICON_CACHE.put(finalUri, bitmap);
-                } else {
-                    MISSING_URIS.add(finalUri);
-                }
+        if (!sameRevision) {
+            return;
+        }
+        CARD_URIS.put(cardId, finalUri);
+        if (!finalUri.isEmpty()) {
+            if (bitmap != null) {
+                ICON_CACHE.put(finalUri, bitmap);
+            } else {
+                MISSING_URIS.add(finalUri);
             }
         }
         LOADING.remove(cardId);
         List<Callback> callbacks = WAITERS.remove(cardId);
-        if (sameRevision && bitmap != null && callbacks != null) {
+        if (bitmap != null && callbacks != null) {
             final Bitmap loaded = bitmap;
             MAIN.post(() -> {
                 for (Callback callback : callbacks) {
@@ -162,7 +186,8 @@ public final class CardIconLoader {
             }
             Drawable drawable = packageManager.getApplicationIcon(resolveInfo.activityInfo.applicationInfo);
             return drawableToBitmap(drawable);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Could not resolve app icon for " + uri, e);
             return null;
         }
     }

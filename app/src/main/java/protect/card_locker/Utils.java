@@ -793,7 +793,13 @@ public class Utils {
             if (region.startsWith("r")) {
                 region = region.substring(1);
             }
-            builder.setRegion(region);
+            if (!region.isEmpty()) {
+                try {
+                    builder.setRegion(region);
+                } catch (java.util.IllformedLocaleException ignored) {
+                    // Keep language-only locale when region is malformed.
+                }
+            }
         }
         return builder.build();
     }
@@ -1228,9 +1234,6 @@ public class Utils {
             return WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         }
         float targetBrightness = settings.getAppBrightness();
-        if (targetBrightness == WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE) {
-            return WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
-        }
         if (getSystemBrightness(context) >= targetBrightness) {
             return WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         }
@@ -1249,10 +1252,6 @@ public class Utils {
         } catch (RuntimeException ignored) {
         }
         return 0f;
-    }
-
-    public static void applyScreenBrightness(Activity activity) {
-        applyMaxBrightness(activity);
     }
 
     public static void applyWindowInsets(View root) {

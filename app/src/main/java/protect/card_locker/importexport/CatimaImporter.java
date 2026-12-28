@@ -3,6 +3,7 @@ package protect.card_locker.importexport;
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
+import android.util.Log;
 
 import net.lingala.zip4j.io.inputstream.ZipInputStream;
 import net.lingala.zip4j.model.LocalFileHeader;
@@ -50,7 +51,6 @@ import protect.card_locker.WebCardConfig;
 import protect.card_locker.ZipUtils;
 import protect.card_locker.api.ApiRequest;
 import protect.card_locker.api.ApiSecretStore;
-import protect.card_locker.webauth.WebAuthCrypto;
 import protect.card_locker.webauth.WebAuthException;
 import protect.card_locker.webauth.WebAuthSnapshot;
 import protect.card_locker.webauth.WebAuthStore;
@@ -118,7 +118,7 @@ public class CatimaImporter implements Importer {
             } else {
                 Integer webAuthCardId = WebAuthStore.cardIdFromExportFileName(fileName);
                 if (webAuthCardId != null) {
-                    webAuthFiles.put(webAuthCardId, readLimited(zipInputStream1, WebAuthCrypto.MAX_FILE_BYTES));
+                    webAuthFiles.put(webAuthCardId, readLimited(zipInputStream1, WebAuthSnapshot.MAX_FILE_BYTES));
                 } else {
                     throw new FormatException("Unexpected file in import: " + fileName);
                 }
@@ -137,7 +137,8 @@ public class CatimaImporter implements Importer {
             throw new FormatException("No imported data");
         }
 
-        Map<Integer, Integer> idMap = saveAndDeduplicate(context, database, importedData, imageChecksums);
+        Set<Integer> deduplicatedIds = new HashSet<>();
+        Map<Integer, Integer> idMap = saveAndDeduplicate(context, database, importedData, imageChecksums, deduplicatedIds);
 
         Set<Integer> importedCardIds = new HashSet<>();
         for (LoyaltyCard card : importedData.cards) {
@@ -145,15 +146,15 @@ public class CatimaImporter implements Importer {
         }
         for (Map.Entry<Integer, byte[]> entry : webAuthFiles.entrySet()) {
             int oldCardId = entry.getKey();
-            if (!importedCardIds.contains(oldCardId)) {
+            if (!importedCardIds.contains(oldCardId) || deduplicatedIds.contains(oldCardId)) {
                 continue;
             }
             try {
                 WebAuthSnapshot.parse(entry.getValue());
+                WebAuthStore.save(context, idMap.getOrDefault(oldCardId, oldCardId), entry.getValue());
             } catch (WebAuthException e) {
                 throw new FormatException("Invalid web authorization data", e);
             }
-            WebAuthStore.save(context, idMap.getOrDefault(oldCardId, oldCardId), entry.getValue());
         }
 
         if (isZipFile) {
@@ -188,6 +189,10 @@ public class CatimaImporter implements Importer {
     }
 
     public Map<Integer, Integer> saveAndDeduplicate(Context context, SQLiteDatabase database, final ImportedData data, final Map<String, String> imageChecksums) throws IOException {
+        return saveAndDeduplicate(context, database, data, imageChecksums, new HashSet<>());
+    }
+
+    private Map<Integer, Integer> saveAndDeduplicate(Context context, SQLiteDatabase database, final ImportedData data, final Map<String, String> imageChecksums, Set<Integer> deduplicatedIds) throws IOException {
         Map<Integer, Integer> idMap = new HashMap<>();
         Set<String> existingImages = DBHelper.imageFiles(context, database);
 
@@ -196,17 +201,18 @@ public class CatimaImporter implements Importer {
             int importedId;
             if (existing == null) {
                 DBHelper.insertLoyaltyCard(database, context, card.id, card.store, card.note, card.validFrom, card.expiry, card.balance, card.balanceType,
-                        card.cardId, card.barcodeId, card.barcodeType, card.barcodeEncoding, card.headerColor, card.starStatus, card.lastUsed, card.archiveStatus);
+                        card.cardId, card.barcodeId, card.barcodeType, card.barcodeEncoding, card.headerColor, card.starStatus, card.lastUsed, card.archiveStatus, card.icon);
                 importedId = card.id;
             } else if (!isDuplicate(context, existing, card, existingImages, imageChecksums)) {
                 long newId = DBHelper.insertLoyaltyCard(database, context, card.store, card.note, card.validFrom, card.expiry, card.balance, card.balanceType,
-                        card.cardId, card.barcodeId, card.barcodeType, card.barcodeEncoding, card.headerColor, card.starStatus, card.lastUsed, card.archiveStatus);
+                        card.cardId, card.barcodeId, card.barcodeType, card.barcodeEncoding, card.headerColor, card.starStatus, card.lastUsed, card.archiveStatus, card.icon);
                 idMap.put(card.id, (int) newId);
                 importedId = (int) newId;
             } else {
+                deduplicatedIds.add(card.id);
                 continue;
             }
-            TypedCardStore.updateImportedCardDetails(database, importedId, card.kind, card.zoomLevel, card.zoomLevelWidth);
+            TypedCardStore.updateImportedCardDetails(database, importedId, card.kind, card.zoomLevel, card.zoomLevelWidth, card.icon);
         }
 
         for (String group : data.groups) {
@@ -229,7 +235,14 @@ public class CatimaImporter implements Importer {
         }
         for (ApiCardConfig config : data.apiConfigs) {
             int cardId = idMap.getOrDefault(config.cardId, config.cardId);
-            TypedCardStore.upsertApiConfig(database, new ApiCardConfig(cardId, config.requestBlob,
+            String requestBlob = config.requestBlob;
+            if (cardId != config.cardId) {
+                ApiRequest request = ApiSecretStore.decrypt(requestBlob, config.cardId);
+                if (request != null) {
+                    requestBlob = ApiSecretStore.encrypt(request, cardId);
+                }
+            }
+            TypedCardStore.upsertApiConfig(database, new ApiCardConfig(cardId, requestBlob,
                     config.extractMode, config.extractExpr, config.barcodeType));
         }
         for (AppCardConfig config : data.appConfigs) {
@@ -537,10 +550,12 @@ public class CatimaImporter implements Importer {
             if (!requestJson.isEmpty()) {
                 try {
                     ApiRequest request = ApiRequest.fromJson(new JSONObject(requestJson));
-                    requestBlob = ApiSecretStore.encrypt(request);
-                } catch (Exception ignored) {
-                    // Keep fallback blob when decrypted request data is unavailable.
+                    requestBlob = ApiSecretStore.encrypt(request, cardId);
+                } catch (Exception e) {
+                    Log.w("CatimaImporter", "Could not re-encrypt imported API request", e);
                 }
+            } else if (!requestBlob.isEmpty()) {
+                Log.w("CatimaImporter", "API request JSON is empty, keeping original request blob");
             }
             configs.add(new ApiCardConfig(
                     cardId,
@@ -720,6 +735,10 @@ public class CatimaImporter implements Importer {
             zoomLevelWidth = CSVHelpers.extractInt(DBHelper.LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH, record);
         } catch (FormatException ignored) {
         }
+        String icon = CSVHelpers.extractString(DBHelper.LoyaltyCardDbIds.ICON, record, "");
+        if (icon.isEmpty()) {
+            icon = null;
+        }
 
         LoyaltyCard card = new LoyaltyCard(
                 id,
@@ -747,6 +766,7 @@ public class CatimaImporter implements Importer {
                 null
         );
         card.kind = kind;
+        card.icon = icon;
         return card;
     }
 

@@ -27,18 +27,6 @@ public final class CardIconPicker {
         void onIconSelected(@Nullable String iconId);
     }
 
-    private static final class Item {
-        final String id;
-        final int drawableRes;
-        final String name;
-
-        Item(String id, int drawableRes, String name) {
-            this.id = id;
-            this.drawableRes = drawableRes;
-            this.name = name;
-        }
-    }
-
     private CardIconPicker() {
     }
 
@@ -49,11 +37,9 @@ public final class CardIconPicker {
         RecyclerView grid = content.findViewById(R.id.iconPickerGrid);
         grid.setLayoutManager(new GridLayoutManager(context, 4));
 
-        List<Item> items = new ArrayList<>();
-        items.add(new Item(null, 0, context.getString(R.string.icon_letter)));
-        for (CardTemplates.Template template : CardTemplates.getTemplates(context)) {
-            items.add(new Item(template.id, template.drawableRes, template.name));
-        }
+        List<CardTemplates.Template> items = new ArrayList<>();
+        items.add(new CardTemplates.Template(null, 0, context.getString(R.string.icon_letter)));
+        items.addAll(CardTemplates.getTemplates(context));
 
         int foreground = ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE;
         grid.setAdapter(new RecyclerView.Adapter<IconViewHolder>() {
@@ -67,7 +53,7 @@ public final class CardIconPicker {
 
             @Override
             public void onBindViewHolder(@NonNull IconViewHolder holder, int position) {
-                Item item = items.get(position);
+                CardTemplates.Template item = items.get(position);
                 holder.card.setCardBackgroundColor(headerColor);
                 boolean selected = item.id == null
                         ? selectedIcon == null

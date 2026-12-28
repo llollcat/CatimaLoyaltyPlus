@@ -16,7 +16,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
-import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import protect.card_locker.databinding.WebCardEditActivityBinding;
 import protect.card_locker.webauth.WebAuthSnapshot;
@@ -27,6 +28,7 @@ public class WebCardEditActivity extends TypedCardEditActivity {
 
     private WebCardEditActivityBinding typeBinding;
     private WebCardConfig existingConfig;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private String preparedStartUrl;
     private boolean preparedResetConfig;
     private boolean resetAuthRequested;
@@ -125,7 +127,7 @@ public class WebCardEditActivity extends TypedCardEditActivity {
     }
 
     private void promptSiteIcon(int cardId, String startUrl) {
-        new Thread(() -> {
+        executor.execute(() -> {
             Bitmap bitmap = FaviconFetcher.fetch(startUrl);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
@@ -150,7 +152,13 @@ public class WebCardEditActivity extends TypedCardEditActivity {
                         .setOnCancelListener(dialog -> finish())
                         .show();
             });
-        }).start();
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        executor.shutdownNow();
+        super.onDestroy();
     }
 
     private void resetFilters() {
@@ -201,20 +209,14 @@ public class WebCardEditActivity extends TypedCardEditActivity {
         }
         try {
             CookieManager cookieManager = CookieManager.getInstance();
+            cookieManager.removeAllCookies(null);
+            cookieManager.flush();
             for (String target : new String[]{startUrl, entryUrl}) {
-                if (!WebCardConfig.isValidUrl(target)) {
-                    continue;
-                }
-                List<String> names = WebAuthReset.cookieNames(cookieManager.getCookie(target));
-                List<String> paths = WebAuthReset.cookiePaths(target);
-                for (String name : names) {
-                    for (String path : paths) {
-                        cookieManager.setCookie(target, WebAuthReset.expiredCookie(name, path));
-                    }
+                String targetOrigin = WebAuthSnapshot.tryNormalizeOrigin(target);
+                if (targetOrigin != null) {
+                    WebStorage.getInstance().deleteOrigin(targetOrigin);
                 }
             }
-            cookieManager.flush();
-            WebStorage.getInstance().deleteOrigin(origin);
             WebAuthStore.delete(this, existingCard.id);
             resetAuthRequested = true;
             setEditResult();

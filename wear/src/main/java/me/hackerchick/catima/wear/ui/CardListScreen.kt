@@ -31,7 +31,7 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
-import me.hackerchick.catima.wear.R
+import com.llollcat.catimaplus.wear.R
 import me.hackerchick.catima.wear.SyncStatus
 import me.hackerchick.catima.wear.WearCard
 import me.hackerchick.catima.wear.templateDrawableRes

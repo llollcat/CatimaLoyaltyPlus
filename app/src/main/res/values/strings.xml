@@ -77,6 +77,8 @@
     <string name="invalid_intent_uri">Invalid Intent URI</string>
     <string name="app_not_found_title">Application not found</string>
     <string name="app_not_found_message">The selected application is not installed or cannot be opened.</string>
+    <string name="app_launch_failed_title">Cannot open application</string>
+    <string name="app_launch_security_error">The selected application refused to open this link.</string>
     <string name="no_apps_found">No applications found</string>
     <string name="save_failed">Could not save card</string>
     <string name="app_card_uri_not_resolved_warning">Card saved, but the application was not found. It may not be installed.</string>
@@ -228,9 +230,11 @@
     <string name="api_request_decrypt_failed">Saved request could not be decrypted.</string>
     <string name="api_config_missing">Card request not found.</string>
     <string name="api_error_network">Network request failed.</string>
+    <string name="api_error_http">Server returned HTTP %1$d.</string>
     <string name="api_error_extract">Could not extract code from response.</string>
     <string name="api_error_barcode">Barcode could not be rendered.</string>
     <string name="refresh">Refresh</string>
+    <string name="retry">Retry</string>
     <string name="loading">Loading…</string>
     <string name="addFromImage">Select an image from gallery</string>
     <string name="groupsList">Groups: <xliff:g>%s</xliff:g></string>
@@ -509,7 +513,6 @@
     <string name="floating_icon_open_usage_settings_failed">Could not open usage access settings</string>
     <string name="floating_icon_usage_granted">Usage access: granted</string>
     <string name="floating_icon_usage_missing">Usage access: not granted</string>
-    <string name="floating_icon_removed">Floating icon removed</string>
     <string name="floating_icon_settings_limitations">Some apps and system screens block overlays from other apps. Usage access is needed to detect which selected app is in the foreground. The icon is hidden while Catima Plus is in the foreground and appears only over selected apps. Tapping it opens Catima Plus normally. A persistent notification lets you stop the icon. No accessibility service is used.</string>
     <string name="floating_icon_notification_channel">Floating icon</string>
     <string name="floating_icon_notification_title">Catima Plus floating icon</string>

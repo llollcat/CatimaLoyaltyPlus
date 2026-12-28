@@ -3,7 +3,12 @@ package protect.card_locker.api;
 import org.json.JSONTokener;
 
 import java.math.BigDecimal;
-import java.math.BigInteger;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -13,6 +18,12 @@ public final class ValueExtractor {
     public static final String REGEX = "REGEX";
     public static final String RAW = "RAW";
     public static final int MAX_VALUE_LENGTH = 4096;
+    private static final long REGEX_TIMEOUT_MS = 2000L;
+    private static final ExecutorService REGEX_EXECUTOR = Executors.newCachedThreadPool(runnable -> {
+        Thread thread = new Thread(runnable, "ValueExtractorRegex");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private ValueExtractor() {
     }
@@ -24,18 +35,7 @@ public final class ValueExtractor {
             }
             JsonPath.validate(expression);
         } else if (REGEX.equals(mode)) {
-            if (expression == null) {
-                throw new IllegalArgumentException("Missing regex");
-            }
-            Pattern pattern;
-            try {
-                pattern = Pattern.compile(expression);
-            } catch (PatternSyntaxException e) {
-                throw new IllegalArgumentException("Invalid regex");
-            }
-            if (pattern.matcher("").groupCount() < 1) {
-                throw new IllegalArgumentException("Regex must contain a capturing group");
-            }
+            compileRegex(expression);
         } else if (!RAW.equals(mode)) {
             throw new IllegalArgumentException("Unknown extraction mode");
         }
@@ -57,15 +57,8 @@ public final class ValueExtractor {
             Object value = JsonPath.evaluate(root, expression);
             result = scalarToString(value);
         } else if (REGEX.equals(mode)) {
-            validate(mode, expression);
-            Matcher matcher = Pattern.compile(expression).matcher(body);
-            if (!matcher.find()) {
-                throw new IllegalArgumentException("Regex did not match");
-            }
-            result = matcher.group(1);
-            if (result == null) {
-                throw new IllegalArgumentException("Regex group is empty");
-            }
+            Pattern pattern = compileRegex(expression);
+            result = matchRegex(pattern, body);
         } else if (RAW.equals(mode)) {
             result = body;
         } else {
@@ -78,6 +71,51 @@ public final class ValueExtractor {
         return result;
     }
 
+    private static Pattern compileRegex(String expression) {
+        if (expression == null) {
+            throw new IllegalArgumentException("Missing regex");
+        }
+        Pattern pattern;
+        try {
+            pattern = Pattern.compile(expression);
+        } catch (PatternSyntaxException e) {
+            throw new IllegalArgumentException("Invalid regex");
+        }
+        if (pattern.matcher("").groupCount() < 1) {
+            throw new IllegalArgumentException("Regex must contain a capturing group");
+        }
+        return pattern;
+    }
+
+    private static String matchRegex(Pattern pattern, String body) {
+        Future<String> future = REGEX_EXECUTOR.submit(() -> {
+            Matcher matcher = pattern.matcher(body);
+            if (!matcher.find()) {
+                throw new IllegalArgumentException("Regex did not match");
+            }
+            String group = matcher.group(1);
+            if (group == null) {
+                throw new IllegalArgumentException("Regex group is empty");
+            }
+            return group;
+        });
+        try {
+            return future.get(REGEX_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            future.cancel(true);
+            throw new IllegalArgumentException("Regex timed out");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            future.cancel(true);
+            throw new IllegalArgumentException("Regex interrupted");
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof IllegalArgumentException) {
+                throw (IllegalArgumentException) e.getCause();
+            }
+            throw new IllegalArgumentException("Regex failed");
+        }
+    }
+
     private static String scalarToString(Object value) {
         if (value instanceof String) {
             return (String) value;
@@ -86,9 +124,6 @@ public final class ValueExtractor {
             return value.toString();
         }
         if (value instanceof Integer || value instanceof Long || value instanceof Short || value instanceof Byte) {
-            return value.toString();
-        }
-        if (value instanceof BigInteger) {
             return value.toString();
         }
         if (value instanceof BigDecimal) {

@@ -31,7 +31,7 @@ public class IntentUriCodecTest {
     }
 
     @Test
-    public void decodeClearsGrantFlagsButKeepsOtherFlags() {
+    public void decodePreservesGrantFlagsAndOtherFlags() {
         Intent original = new Intent(Intent.ACTION_MAIN);
         original.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -46,7 +46,7 @@ public class IntentUriCodecTest {
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION;
-        assertEquals(0, decoded.getFlags() & grantFlags);
+        assertEquals(grantFlags, decoded.getFlags() & grantFlags);
         assertNotNull(decoded.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 

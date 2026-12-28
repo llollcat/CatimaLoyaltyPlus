@@ -16,6 +16,7 @@ import java.util.Locale;
 
 public final class FaviconFetcher {
     private static final int MAX_ICON_BYTES = 512 * 1024;
+    private static final int MAX_ICON_DIMENSION = 512;
     private static final int TIMEOUT_MS = 5000;
 
     private FaviconFetcher() {
@@ -79,7 +80,20 @@ public final class FaviconFetcher {
                     output.write(buffer, 0, read);
                 }
                 byte[] bytes = output.toByteArray();
-                return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                    return null;
+                }
+                BitmapFactory.Options decodeOptions = new BitmapFactory.Options();
+                int sampleSize = 1;
+                while (Math.max(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize)
+                        > MAX_ICON_DIMENSION) {
+                    sampleSize *= 2;
+                }
+                decodeOptions.inSampleSize = sampleSize;
+                return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOptions);
             }
         } catch (IOException | RuntimeException e) {
             return null;

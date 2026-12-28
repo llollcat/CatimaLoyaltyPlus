@@ -43,7 +43,7 @@ public class ApiCodeActivity extends CatimaAppCompatActivity {
 
         dbHelper = new DBHelper(this);
         database = dbHelper.getWritableDatabase();
-        executor = Executors.newSingleThreadExecutor();
+        executor = Executors.newCachedThreadPool();
         taskHandler = new TaskHandler();
 
         int cardId = getIntent().getIntExtra(BUNDLE_ID, 0);
@@ -65,6 +65,15 @@ public class ApiCodeActivity extends CatimaAppCompatActivity {
     protected void onResume() {
         super.onResume();
         Utils.applyMaxBrightness(this);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void loadCode() {
@@ -94,7 +103,7 @@ public class ApiCodeActivity extends CatimaAppCompatActivity {
                            String extractExpr, String barcodeType) {
         ApiRequest request;
         try {
-            request = ApiSecretStore.decrypt(requestBlob);
+            request = ApiSecretStore.decrypt(requestBlob, card.id);
         } catch (RuntimeException e) {
             request = null;
         }
@@ -115,7 +124,14 @@ public class ApiCodeActivity extends CatimaAppCompatActivity {
         String response;
         try {
             response = ApiHttpClient.fetch(request);
-        } catch (ApiHttpClient.ApiHttpException | RuntimeException e) {
+        } catch (ApiHttpClient.ApiHttpException e) {
+            if (e.statusCode > 0) {
+                postError(requestGeneration, getString(R.string.api_error_http, e.statusCode), true);
+            } else {
+                postError(requestGeneration, getString(R.string.api_error_network), true);
+            }
+            return;
+        } catch (RuntimeException e) {
             postError(requestGeneration, getString(R.string.api_error_network), true);
             return;
         }

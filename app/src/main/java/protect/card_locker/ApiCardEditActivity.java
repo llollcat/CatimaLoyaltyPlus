@@ -12,6 +12,8 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.LinkedHashMap;
 
+import com.google.zxing.BarcodeFormat;
+
 import protect.card_locker.api.ApiRequest;
 import protect.card_locker.api.ApiSecretStore;
 import protect.card_locker.api.ValueExtractor;
@@ -19,6 +21,7 @@ import protect.card_locker.databinding.ApiCardEditActivityBinding;
 
 public class ApiCardEditActivity extends TypedCardEditActivity {
     private ApiCardEditActivityBinding typeBinding;
+    private ApiRequest preparedRequest;
     private String preparedRequestBlob;
     private String preparedExtractMode;
     private String preparedExtractExpr;
@@ -110,10 +113,14 @@ public class ApiCardEditActivity extends TypedCardEditActivity {
         typeBinding.barcodeTypeEdit.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, barcodeTypes));
     }
 
+    private static String defaultBarcodePrettyName() {
+        return CatimaBarcode.fromBarcode(BarcodeFormat.CODE_128).prettyName();
+    }
+
     private void setDefaults() {
         typeBinding.methodEdit.setText("GET", false);
         typeBinding.extractModeEdit.setText(ValueExtractor.JSON_PATH, false);
-        typeBinding.barcodeTypeEdit.setText("Code 128", false);
+        typeBinding.barcodeTypeEdit.setText(defaultBarcodePrettyName(), false);
     }
 
     private void populateFromExisting(LoyaltyCard card) {
@@ -124,7 +131,7 @@ public class ApiCardEditActivity extends TypedCardEditActivity {
         }
         typeBinding.extractModeEdit.setText(config.extractMode != null ? config.extractMode : ValueExtractor.JSON_PATH, false);
         typeBinding.extractExprEdit.setText(config.extractExpr != null ? config.extractExpr : "");
-        String barcodePrettyName = "Code 128";
+        String barcodePrettyName = defaultBarcodePrettyName();
         try {
             barcodePrettyName = CatimaBarcode.fromName(config.barcodeType).prettyName();
         } catch (IllegalArgumentException ignored) {
@@ -132,7 +139,7 @@ public class ApiCardEditActivity extends TypedCardEditActivity {
         }
         typeBinding.barcodeTypeEdit.setText(barcodePrettyName, false);
 
-        ApiRequest request = ApiSecretStore.decrypt(config.requestBlob);
+        ApiRequest request = ApiSecretStore.decrypt(config.requestBlob, card.id);
         if (request != null) {
             typeBinding.methodEdit.setText(request.method, false);
             typeBinding.urlEdit.setText(request.url);
@@ -193,18 +200,20 @@ public class ApiCardEditActivity extends TypedCardEditActivity {
         String body = null;
         if ("POST".equals(method)) {
             body = typeBinding.bodyEdit.getText().toString();
-            if (body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > ApiRequest.MAX_BODY_BYTES) {
-                showCardTab();
-                typeBinding.bodyField.setError(getString(R.string.api_body_too_large));
-                return false;
-            }
         }
         ApiRequest request;
         try {
             request = new ApiRequest(method, url, headers, body);
         } catch (IllegalArgumentException e) {
             showCardTab();
-            typeBinding.urlField.setError(getString(R.string.api_invalid_request));
+            String message = e.getMessage();
+            if (message != null && message.contains("Body")) {
+                typeBinding.bodyField.setError(getString(R.string.api_body_too_large));
+            } else if (message != null && message.contains("header")) {
+                typeBinding.headersField.setError(getString(R.string.api_invalid_headers));
+            } else {
+                typeBinding.urlField.setError(getString(R.string.api_invalid_request));
+            }
             return false;
         }
 
@@ -239,11 +248,16 @@ public class ApiCardEditActivity extends TypedCardEditActivity {
 
         String blob;
         try {
-            blob = ApiSecretStore.encrypt(request);
+            if (existingCard != null) {
+                blob = ApiSecretStore.encrypt(request, existingCard.id);
+            } else {
+                blob = "";
+            }
         } catch (RuntimeException e) {
             Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
             return false;
         }
+        preparedRequest = request;
         preparedRequestBlob = blob;
         preparedExtractMode = mode;
         preparedExtractExpr = expr;
@@ -253,9 +267,29 @@ public class ApiCardEditActivity extends TypedCardEditActivity {
 
     @Override
     protected long insertTypeCard(LoyaltyCard card) {
-        return TypedCardStore.insertApiCard(database, this, card,
-                new ApiCardConfig(0, preparedRequestBlob, preparedExtractMode,
+        if (preparedRequest == null) {
+            return -1;
+        }
+        long id = TypedCardStore.insertApiCard(database, this, card,
+                new ApiCardConfig(0, "", preparedExtractMode,
                         preparedExtractExpr, preparedBarcodeName));
+        if (id <= 0) {
+            return -1;
+        }
+        try {
+            String blob = ApiSecretStore.encrypt(preparedRequest, (int) id);
+            boolean updated = TypedCardStore.updateApiConfig(database,
+                    new ApiCardConfig((int) id, blob, preparedExtractMode, preparedExtractExpr, preparedBarcodeName));
+            if (!updated) {
+                DBHelper.deleteLoyaltyCard(database, this, (int) id);
+                return -1;
+            }
+            preparedRequestBlob = blob;
+            return id;
+        } catch (RuntimeException e) {
+            DBHelper.deleteLoyaltyCard(database, this, (int) id);
+            return -1;
+        }
     }
 
     @Override
