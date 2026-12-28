@@ -78,9 +78,6 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private lateinit var mExportCardLauncher: ActivityResultLauncher<Intent>
     private var mExportCardId: Int = -1
     private lateinit var mItemTouchHelper: ItemTouchHelper
-    private var mDragOrder: MutableList<Int>? = null
-    private var mDragStarStatus: MutableList<Int>? = null
-    private var mDragArchiveStatus: MutableList<Int>? = null
 
     private val mCurrentActionModeCallback: ActionMode.Callback = object : ActionMode.Callback {
         override fun onCreateActionMode(inputMode: ActionMode, inputMenu: Menu?): Boolean {
@@ -346,45 +343,29 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 viewHolder: RecyclerView.ViewHolder,
                 target: RecyclerView.ViewHolder
             ): Boolean {
+                val cards = mAdapter.dragCards ?: return false
                 val from = viewHolder.bindingAdapterPosition
                 val to = target.bindingAdapterPosition
-                val order = mDragOrder ?: return false
-                val stars = mDragStarStatus ?: return false
-                val archives = mDragArchiveStatus ?: return false
                 if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) {
                     return false
                 }
-                if (from !in order.indices || to !in order.indices) {
+                if (from !in cards.indices || to !in cards.indices) {
                     return false
                 }
-                if (stars[from] != stars[to] || archives[from] != archives[to]) {
+                if (cards[from].starStatus != cards[to].starStatus
+                    || cards[from].archiveStatus != cards[to].archiveStatus) {
                     return false
                 }
-                val movedId = order[from]
-                order[from] = order[to]
-                order[to] = movedId
-                val movedStar = stars[from]
-                stars[from] = stars[to]
-                stars[to] = movedStar
-                val movedArchive = archives[from]
-                archives[from] = archives[to]
-                archives[to] = movedArchive
-                mAdapter.notifyItemMoved(from, to)
+                mAdapter.moveCard(from, to)
                 return true
             }
 
             override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
                 super.clearView(recyclerView, viewHolder)
-                val order = mDragOrder
-                mDragOrder = null
-                mDragStarStatus = null
-                mDragArchiveStatus = null
-                if (order != null) {
-                    val currentIds = (0 until mAdapter.itemCount).map { mAdapter.getCard(it).id }
-                    if (currentIds == order && DBHelper.reorderCards(mDatabase, this@MainActivity, order)) {
-                        updateLoyaltyCardList(false)
-                    }
-                }
+                val cards = mAdapter.endDrag() ?: return
+                val order = cards.map { it.id }
+                DBHelper.reorderCards(mDatabase, this@MainActivity, order)
+                updateLoyaltyCardList(false)
             }
         }
         mItemTouchHelper = ItemTouchHelper(dragCallback)
@@ -1000,9 +981,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             val holder = contentMainBinding.list.findViewHolderForAdapterPosition(inputPosition)
             if (holder != null) {
                 val cards = (0 until mAdapter.itemCount).map { mAdapter.getCard(it) }
-                mDragOrder = cards.map { it.id }.toMutableList()
-                mDragStarStatus = cards.map { it.starStatus }.toMutableList()
-                mDragArchiveStatus = cards.map { it.archiveStatus }.toMutableList()
+                mAdapter.beginDrag(cards)
                 mItemTouchHelper.startDrag(holder)
             } else {
                 enableActionMode(inputPosition)

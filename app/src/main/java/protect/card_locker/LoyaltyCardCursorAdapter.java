@@ -16,6 +16,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.BlendModeColorFilterCompat;
@@ -28,6 +29,7 @@ import com.google.android.material.color.MaterialColors;
 import java.math.BigDecimal;
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.List;
 
 import protect.card_locker.databinding.LoyaltyCardLayoutBinding;
 import protect.card_locker.preferences.Settings;
@@ -41,6 +43,8 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
     protected SparseBooleanArray mSelectedItems;
     protected SparseBooleanArray mAnimationItemsIndex;
     private boolean mReverseAllAnimations = false;
+    @Nullable
+    private List<LoyaltyCard> mDragCards;
 
     public LoyaltyCardCursorAdapter(Context inputContext, Cursor inputCursor, CardAdapterListener inputListener, Runnable inputSwapCursorCallback) {
         super(inputCursor, DBHelper.LoyaltyCardDbIds.ID);
@@ -57,6 +61,45 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
         mDarkModeEnabled = Utils.isDarkModeEnabled(inputContext);
 
         swapCursor(inputCursor);
+    }
+
+    public void beginDrag(List<LoyaltyCard> cards) {
+        mDragCards = new ArrayList<>(cards);
+    }
+
+    public void moveCard(int from, int to) {
+        if (mDragCards == null || from < 0 || to < 0
+                || from >= mDragCards.size() || to >= mDragCards.size() || from == to) {
+            return;
+        }
+        LoyaltyCard moved = mDragCards.remove(from);
+        mDragCards.add(to, moved);
+        notifyItemMoved(from, to);
+    }
+
+    @Nullable
+    public List<LoyaltyCard> getDragCards() {
+        return mDragCards;
+    }
+
+    @Nullable
+    public List<LoyaltyCard> endDrag() {
+        List<LoyaltyCard> result = mDragCards;
+        mDragCards = null;
+        return result;
+    }
+
+    @Override
+    public int getItemCount() {
+        return mDragCards != null ? mDragCards.size() : super.getItemCount();
+    }
+
+    @Override
+    public long getItemId(int position) {
+        if (mDragCards != null) {
+            return mDragCards.get(position).id;
+        }
+        return super.getItemId(position);
     }
 
     public void showDisplayOptionsDialog() {
@@ -79,16 +122,31 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
     }
 
     public LoyaltyCard getCard(int position) {
+        if (mDragCards != null) {
+            return mDragCards.get(position);
+        }
         mCursor.moveToPosition(position);
         return LoyaltyCard.fromCursor(mContext, mCursor);
     }
 
+    @Override
+    public void onBindViewHolder(LoyaltyCardListItemViewHolder inputHolder, int position) {
+        if (mDragCards != null) {
+            bindCard(inputHolder, mDragCards.get(position), position);
+        } else {
+            super.onBindViewHolder(inputHolder, position);
+        }
+    }
+
     public void onBindViewHolder(LoyaltyCardListItemViewHolder inputHolder, Cursor inputCursor) {
+        bindCard(inputHolder, LoyaltyCard.fromCursor(mContext, inputCursor), inputCursor.getPosition());
+    }
+
+    private void bindCard(LoyaltyCardListItemViewHolder inputHolder, LoyaltyCard loyaltyCard, int position) {
         // Invisible until we want to show something more
         boolean showDivider = false;
         inputHolder.mDivider.setVisibility(View.GONE);
 
-        LoyaltyCard loyaltyCard = LoyaltyCard.fromCursor(mContext, inputCursor);
         Bitmap icon = loyaltyCard.getImageThumbnail(mContext);
 
         if (mLoyaltyCardListDisplayOptions.showingNameBelowThumbnail() && icon != null) {
@@ -134,9 +192,9 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
 
         inputHolder.toggleCardStateIcon(loyaltyCard.starStatus != 0, loyaltyCard.archiveStatus != 0);
 
-        inputHolder.itemView.setActivated(mSelectedItems.get(inputCursor.getPosition(), false));
-        applyIconAnimation(inputHolder, inputCursor.getPosition());
-        applyClickEvents(inputHolder, inputCursor.getPosition());
+        inputHolder.itemView.setActivated(mSelectedItems.get(position, false));
+        applyIconAnimation(inputHolder, position);
+        applyClickEvents(inputHolder, position);
 
         // Force redraw to fix size not shrinking after data change
         inputHolder.mRow.requestLayout();

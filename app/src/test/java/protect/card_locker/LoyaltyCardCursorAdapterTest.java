@@ -98,6 +98,34 @@ public class LoyaltyCardCursorAdapterTest {
 
 
     @Test
+    public void dragModeMovesCardsWithoutChangingCursor() {
+        DBHelper.insertLoyaltyCard(mDatabase, activity, "first", "", null, null, new BigDecimal("0"), null, "1", null, CatimaBarcode.fromBarcode(BarcodeFormat.UPC_A), StandardCharsets.ISO_8859_1, Color.BLACK, 0, null, 0);
+        DBHelper.insertLoyaltyCard(mDatabase, activity, "second", "", null, null, new BigDecimal("0"), null, "2", null, CatimaBarcode.fromBarcode(BarcodeFormat.UPC_A), StandardCharsets.ISO_8859_1, Color.BLACK, 0, null, 0);
+        DBHelper.insertLoyaltyCard(mDatabase, activity, "third", "", null, null, new BigDecimal("0"), null, "3", null, CatimaBarcode.fromBarcode(BarcodeFormat.UPC_A), StandardCharsets.ISO_8859_1, Color.BLACK, 0, null, 0);
+        Cursor cursor = DBHelper.getLoyaltyCardCursor(mDatabase);
+        LoyaltyCardCursorAdapter adapter = new LoyaltyCardCursorAdapter(activity.getApplicationContext(), cursor, (MainActivity) activity, null);
+
+        java.util.List<LoyaltyCard> cards = new java.util.ArrayList<>();
+        for (int i = 0; i < adapter.getItemCount(); i++) {
+            cards.add(adapter.getCard(i));
+        }
+        adapter.beginDrag(cards);
+        adapter.moveCard(0, 2);
+
+        assertEquals("second", adapter.getCard(0).store);
+        assertEquals("third", adapter.getCard(1).store);
+        assertEquals("first", adapter.getCard(2).store);
+        assertEquals(adapter.getCard(0).id, adapter.getItemId(0));
+        java.util.List<LoyaltyCard> ended = adapter.endDrag();
+        assertTrue(ended != null);
+        assertEquals("second", ended.get(0).store);
+        assertEquals("third", ended.get(1).store);
+        assertEquals("first", ended.get(2).store);
+        assertEquals("first", adapter.getCard(0).store);
+        cursor.close();
+    }
+
+    @Test
     public void TestCursorAdapterTemplateIcon() {
         DBHelper.insertLoyaltyCard(mDatabase, activity, "store", "", null, null, new BigDecimal("0"), null, "cardId", null, CatimaBarcode.fromBarcode(BarcodeFormat.UPC_A), StandardCharsets.ISO_8859_1, Color.BLACK, 0, null, 0, "template:coffee");
         Cursor cursor = DBHelper.getLoyaltyCardCursor(mDatabase);
